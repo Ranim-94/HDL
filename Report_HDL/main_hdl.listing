@@ -1,0 +1,20 @@
+-- Combinatorial part
+JCNT_COMB: process (X1EPOCH, JCNTR)
+begin
+  if X1EPOCH = '1' then
+    NEXT_JCNTR <= (others => '1');
+  else
+    NEXT_JCNTR(0)          <= not JCNTR(4);
+    NEXT_JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+  end if;
+end process;
+
+-- Clock part: 'NEXT_JCNTR' is used from 'JCNT_COMB' process
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    JCNTR <= NEXT_JCNTR;
+  end if;
+end process;

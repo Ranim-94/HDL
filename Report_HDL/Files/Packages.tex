@@ -63,9 +63,61 @@ breaklines = true,
 commentstyle = \color{mygreen},
 breakatwhitespace = true,% don't show white space character
 %numbers = left, % put line number in the code
-keywordstyle=\color{blue}
+keywordstyle=\color{blue},
 title = \lstname
 }
+
+% ------------- Code Boxes (tcolorbox + listings) ------------
+
+\usepackage[most]{tcolorbox} % 'most' loads the listings and raster libraries
+
+\lstdefinestyle{vhdlstyle}{
+  language=VHDL,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{green!40!black},
+  columns=fullflexible,
+  keepspaces=true
+}
+
+% VHDL code box, numbered per chapter, optionally labelled:
+%   \begin{vhdlbox}[label={lst:rtl:xxx}]{Title} ... \end{vhdlbox}
+\newtcblisting[auto counter, number within=chapter]{vhdlbox}[2][]{
+  listing only,
+  left=1mm, right=1mm,
+  listing options={style=vhdlstyle},
+  colback=gray!5,
+  colframe=blue!50!black,
+  fonttitle=\bfseries\small,
+  title={Code~\thetcbcounter: #2},
+  #1
+}
+
+% Two VHDL codes side by side, sharing the numbering of vhdlbox:
+%   \begin{vhdlcompare}[label={lst:rtl:xxx}]{Title}
+%     \textbf{Left title}  \begin{lstlisting}[style=vhdlcompact] ... \end{lstlisting}
+%   \tcblower
+%     \textbf{Right title} \begin{lstlisting}[style=vhdlcompact] ... \end{lstlisting}
+%   \end{vhdlcompare}
+\lstdefinestyle{vhdlcompact}{style=vhdlstyle, basicstyle=\ttfamily\scriptsize}
+\newtcolorbox[use counter from=vhdlbox]{vhdlcompare}[2][]{
+  sidebyside,
+  sidebyside align=top seam,
+  sidebyside gap=6mm,
+  lower separated=true,
+  segmentation style={solid, draw=blue!50!black, line width=0.6pt},
+  left=1mm, right=1mm,
+  colback=gray!5,
+  colframe=blue!50!black,
+  fonttitle=\bfseries\small,
+  title={Code~\thetcbcounter: #2},
+  #1
+}
+
+% name printed by \autoref for these boxes
+\makeatletter
+\newcommand{\tcb@cnt@vhdlboxautorefname}{Code}
+\makeatother
 
 % ------------- For Writing Equations inisde a table and centering them ------------
 
@@ -102,7 +154,16 @@ title = \lstname
 
 \usepackage{tikz}
 
-\usetikzlibrary{shapes,shadows,arrows}
+\usetikzlibrary{shapes,shadows,arrows.meta}
+
+% Drawing styles for the RTL schematics (Johnson counter, ...)
+\tikzset{
+  jc/.style        = {>=latex, line width=0.8pt, font=\small},
+  jcwire/.style    = {draw=blue!50!black},
+  jcblock/.style   = {draw=black, line width=1pt},
+  jcgroup/.style   = {draw=gray, dashed, rounded corners=3pt, line width=0.6pt},
+  jclabel/.style   = {text=blue!50!black, font=\small\ttfamily},
+}
 
 
 \usepackage{todonotes} % needed for todos liste

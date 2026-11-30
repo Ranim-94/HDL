@@ -1,0 +1,128 @@
+% ================================================================
+%  Johnson counter: single-process vs. two-process implementation
+%  Needs: tikz (already loaded) + vhdlbox (defined in Packages.tex)
+% ================================================================
+
+% ---------- shared drawing styles for the schematics ----------
+\tikzset{
+  jc/.style        = {>=latex, line width=0.8pt, font=\small},
+  jcwire/.style    = {draw=blue!50!black},
+  jcblock/.style   = {draw=black, line width=1pt},
+  jcgroup/.style   = {draw=gray, dashed, rounded corners=3pt, line width=0.6pt},
+  jclabel/.style   = {text=blue!50!black, font=\small\ttfamily},
+}
+
+% ---------------- Implementation 1 ----------------
+\subsubsection*{Implementation 1: single clock process (shift register)}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[jc]
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.9) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.4) -- (2.4,2.4) -- (3,2.0) -- (3,0.8) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.9) {0};
+  \node[font=\footnotesize] at (2.58,0.9) {1};
+  % D flip-flop
+  \draw[jcblock] (4,0) rectangle (5.6,2);
+  \node at (4.25,1.4) {D};
+  \node at (5.35,1.4) {Q};
+  \draw[jcblock] (4,0.25) -- (4.25,0.45) -- (4,0.65);
+  \draw[jcblock] (4.8,-0.1) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.9);
+  \draw[jcwire,->] (-0.9,0.9) node[jclabel,left] {11111} -- (2.4,0.9);
+  \draw[jcwire,->] (-0.9,-0.3) node[jclabel,left] {X1EPOCH} -- (2.7,-0.3) -- (2.7,0.6);
+  \draw[jcwire,->] (3,1.4) -- (4,1.4);
+  \draw[jcwire,->] (5.6,1.4) -- (7.2,1.4) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (6.4,1.4) circle (1.5pt);
+  \draw[jcwire,->] (6.4,1.4) -- (6.4,3.0) -- (0.2,3.0) -- (ns.north);
+  \draw[jcwire,->] (3.5,-0.9) node[jclabel,below] {CLK} -- (3.5,0.45) -- (4,0.45);
+  \draw[jcwire] (4.8,-0.9) node[jclabel,below] {RESET\_F} -- (4.8,-0.2);
+\end{tikzpicture}
+\caption{Johnson counter, single clock process}
+\label{fig:rtl:johns_count_1proc}
+\end{figure}
+
+\begin{vhdlbox}{JCNT\_CLOCK: single clock process}
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    if X1EPOCH = '1' then
+      JCNTR <= (others => '1');
+    else
+      JCNTR(0)          <= not JCNTR(4);
+      JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+    end if;
+  end if;
+end process;
+\end{vhdlbox}
+
+% ---------------- Implementation 2 ----------------
+\subsubsection*{Implementation 2: combinational process + clocked process}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[jc]
+  % groups
+  \draw[jcgroup] (-1.1,-0.85) rectangle (3.35,2.65);
+  \node[anchor=south west, font=\footnotesize\ttfamily, text=gray]
+       at (-1.1,-0.85) {JCNT\_COMB};
+  \draw[jcgroup] (5.3,-0.85) rectangle (7.5,2.65);
+  \node[anchor=north east, font=\footnotesize\ttfamily, text=gray]
+       at (7.5,2.65) {JCNT\_CLOCK};
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.6) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.1) -- (2.4,2.1) -- (3,1.7) -- (3,0.5) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.6) {0};
+  \node[font=\footnotesize] at (2.58,0.6) {1};
+  % D flip-flop
+  \draw[jcblock] (5.6,-0.3) rectangle (7.2,1.9);
+  \node at (5.85,1.1) {D};
+  \node at (6.95,1.1) {Q};
+  \draw[jcblock] (5.6,-0.05) -- (5.85,0.15) -- (5.6,0.35);
+  \draw[jcblock] (6.4,-0.4) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.6);
+  \draw[jcwire,->] (-1.7,0.6) node[jclabel,left] {11111} -- (2.4,0.6);
+  \draw[jcwire,->] (-1.7,-0.5) node[jclabel,left] {X1EPOCH} -- (2.7,-0.5) -- (2.7,0.3);
+  \draw[jcwire,->] (3,1.1) -- (5.6,1.1);
+  \node[jclabel, font=\footnotesize\ttfamily, above] at (4.32,1.1) {NEXT\_JCNTR};
+  \draw[jcwire,->] (7.2,1.1) -- (8.8,1.1) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (8.0,1.1) circle (1.5pt);
+  \draw[jcwire,->] (8.0,1.1) -- (8.0,3.2) -- (0.2,3.2) -- (ns.north);
+  \draw[jcwire,->] (5.0,-1.4) node[jclabel,below] {CLK} -- (5.0,0.15) -- (5.6,0.15);
+  \draw[jcwire] (6.4,-1.4) node[jclabel,below] {RESET\_F} -- (6.4,-0.5);
+\end{tikzpicture}
+\caption{Johnson counter, combinational process + clocked process}
+\label{fig:rtl:johns_count_2proc}
+\end{figure}
+
+\begin{vhdlbox}{JCNT\_COMB: combinational process (next state)}
+JCNT_COMB: process (X1EPOCH, JCNTR)
+begin
+  if X1EPOCH = '1' then
+    NEXT_JCNTR <= (others => '1');
+  else
+    NEXT_JCNTR(0)          <= not JCNTR(4);
+    NEXT_JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+  end if;
+end process;
+\end{vhdlbox}
+
+\begin{vhdlbox}{JCNT\_CLOCK: clocked process (register only)}
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    JCNTR <= NEXT_JCNTR;
+  end if;
+end process;
+\end{vhdlbox}

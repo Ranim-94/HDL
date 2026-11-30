@@ -1,0 +1,1113 @@
+
+
+\chapter{RTL}
+
+\section{Introduction}
+
+So far we have used combinational logic to describe simple circuits, but at some point we need to describe more complex logic.
+
+In order to do this, we need to store information and use it, and we do so using flip-flops (FF). Basically, a FF is an element which stores 1 bit of information during 1 clock cycle.\\
+
+In the next section, we take a more detailed look at FFs.
+
+\newpage
+\section{Flip-Flop}
+\label{sec:FF}
+
+As stated earlier, a FF is a logic element which stores 1 bit of information during 1 clock cycle. A schematic representation is shown in \autoref{fig:rtl:D_FF}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/D_FF}
+\caption{D-FF Schematic}
+\label{fig:rtl:D_FF}
+\end{figure}
+
+\begin{itemize}
+
+\item This type of FF is known as D-FF
+
+\item It has 1 input \verb|D| and 1 clock signal input
+
+\item It has 1 output \verb|Q|
+
+\item Its function: it takes the value of input \verb|D| at the rising edge of the clock, and puts it into \verb|Q|
+
+	\begin{itemize}
+	\item Even if the value of \verb|D| changes during the clock period, the value of \verb|Q| stays intact
+	
+	\item \verb|Q| only changes its value at the next edge of the clock
+	\end{itemize}
+
+
+\end{itemize}
+
+
+\subsection{Cascading FFs}
+
+Usually in design we cascade FFs as shown in \autoref{fig:rtl:D_FF_cascad}. This causes the signal to propagate through the FFs.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/D_FF_cascad}
+\caption{Cascaded D-FFs}
+\label{fig:rtl:D_FF_cascad}
+\end{figure}
+
+\begin{itemize}
+
+\item Signal \verb|A| goes high at the $\mathrm{2}^\mathrm{nd}$ rising edge of the clock
+
+	\begin{itemize}
+	\item This causes signal \verb|B| to go high
+	\end{itemize}
+
+\item The same concept applies between \verb|B| and \verb|C| at the $\mathrm{3}^\mathrm{rd}$ clock cycle
+
+\end{itemize}
+
+
+\uti{Cascade FF:} \todo{Cascade FF}
+
+\begin{itemize}
+\item \textit{I think there is something missing concerning \autoref{fig:rtl:D_FF_cascad}}
+
+\item \textit{I recall that it has something to do with the concept that for D-FF, we need to look at the previous clock period}
+
+\item \textit{I documented this in the HLS report; I will look at it later}
+
+\end{itemize}
+
+\subsection{FFs and Logic}
+
+In a design, we usually add combinational logic in addition to the sequential logic, as shown in \autoref{fig:rtl:D_FF_cascad_comb_logic}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/D_FF_cascad_comb_logic}
+\caption{Cascaded D-FFs with combinational logic}
+\label{fig:rtl:D_FF_cascad_comb_logic}
+\end{figure}
+
+\begin{itemize}
+
+\item The combinational logic produces an output which is stored in a FF for 1 clock period
+
+\item This output may then be used by the $\mathrm{2}^\mathrm{nd}$ combinational logic before being stored in the $\mathrm{2}^\mathrm{nd}$ FF
+
+\end{itemize}
+
+This is the idea behind what we call RTL design in synchronous design.
+
+\newpage
+\subsection{Combinational Delay}
+
+Each time we use combinational logic between FFs, the signal takes some amount of time to propagate from one FF to the next. This is known as the propagation delay.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/comb_prop_delay}
+\caption{Propagation delay}
+\label{fig:rtl:comb_prop_delay}
+\end{figure}
+
+Usually in a design, we have many combinational logic blocks scattered between the FFs, as in \autoref{fig:rtl:critical_delay}. 
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/critical_delay}
+\caption{Critical delay}
+\label{fig:rtl:critical_delay}
+\end{figure}
+
+What determines the delay of the circuit is the \tbi{combinational circuit with the largest delay}, known as the \tbi{critical delay}.
+
+This is one factor, but we see later that there are also other factors, and usually we let the place and route tools figure out the delay.\\
+
+\uti{Critical delay} \todo{critical delay}
+
+\begin{itemize}
+
+\item \textit{To review these concepts later in HLS}
+
+\item \textit{Mainly the comparison between propagation delay and clock period, which determines whether or not we use sequential elements}
+
+\end{itemize}
+
+
+\newpage
+\subsection{Metastability}
+
+In every design, there are metastability requirements we need to respect when implementing it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/metastability}
+\caption{Metastability in FPGA}
+\label{fig:rtl:metastability}
+\end{figure}
+
+
+\begin{itemize}
+
+\item Setup time: the amount of time \tbi{before rising edge} of the clock where input to FF mush not change
+
+	\begin{itemize}
+	\item So as desinger, we should make sure that any combinational logic feeding the \verb|D| input of our FF is stable before the next rising edge of the clock
+	\end{itemize}
+
+\item Hold time: same concept of setup time, but it comes \tbi{after the rising edge} of the clock
+
+\end{itemize}
+
+\newpage
+How does the metastability seen in \autoref{fig:rtl:metastability} affect our desing ? 
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/metastability_2}
+\caption{Metastability effects on performance}
+\label{fig:rtl:metastability_2}
+\end{figure}
+
+\begin{itemize}
+
+\item It turns out that the clock period length will be increased by the amount of setup time
+
+	\begin{itemize}
+	\item That's because the combinatorial result needs to be stable within the setup time requirement prior to the next rising edge of the clock
+	\end{itemize}
+
+\item Hold time has opposite effect
+
+	\begin{itemize}
+	\item Hold time is met as long as the combinatorial delay is greater than or equal to the hold time.
+	\end{itemize}
+
+\end{itemize}
+
+\uti{Hold and setup time:} \todo{Hold and setup time}
+
+\begin{itemize}
+
+\item \textit{I didn't really understand what the author mean in this part concerning the setup and hold time}
+
+\item \textit{To rethink again about these concept, maybe when finishing the chapter and do some exercice}
+
+\end{itemize}
+
+
+\newpage
+\subsection{Clock Skew}
+
+Another concept in desing is known as the clock skew, shown in \autoref{fig:rtl:clk_skew}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/clk_skew}
+\caption{Clock skew}
+\label{fig:rtl:clk_skew}
+\end{figure}
+
+Due to the law of physics and electron propagation through the circuit, clock signal arrives at different time at each FF. 
+The difference between the last and $\mathrm{1}^\mathrm{st}$ time instant at wich the clock signal arrives is known as \tbi{clock skew}.
+
+
+This phenomena decrease the clock frequency we can use in an FPGA, and the tools does take care about the compnensation automatically.
+
+\subsection{Clock Domain}
+
+Usually when doing our desing, we apply our clock signal to all our FF in our desing, because tools are good to figure out the desing requirements (setup time, hold time, clock skew,...) for 1 clock domain.
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/clk_domain_single}
+\caption{Single clock domain: feeding same clock to all components}
+\label{fig:rtl:clk_domain_single}
+\end{figure}
+
+\newpage
+However, most real desing use multiple clocks, as shown in \autoref{fig:rtl:clk_multi_domain_1}, and this require synchronisation between the data accross the domains
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/clk_multi_domain_1}
+\caption{Multiple clock domain}
+\label{fig:rtl:clk_multi_domain_1}
+\end{figure}
+
+\begin{itemize}
+
+\item One method if we have a signal data, is to pass the input through 2 FF
+	\begin{itemize}
+	\item the 2 FF stabilize the input and we can use it the signal from the output of the $\mathrm{2}^\mathrm{nd}$ FF
+	\end{itemize}
+
+\item However, this mehtod won't work if we have vector data, since bit vectors can arrive at clock instants where bits are changing, and hence we obtain wrong output values of vectors
+
+\end{itemize}
+
+\newpage
+It tunrs out the easiest method to pass data between clock domain is a method called asynchronous FIFO, and its an \verb|IP| block provided by many vendors. This technique will be studied in another chapter.\\
+
+\uti{asynchronous FIFO cite:} \todo{asynchronous FIFO cite}
+
+\begin{itemize}
+
+\item \textit{To cite correspondent chapter later}
+
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/async_fifo}
+\caption{Asynchronous FIFO}
+\label{fig:rtl:async_fifo}
+\end{figure}
+
+\newpage
+\section{FF in VHDL}
+
+After doing some theory refresher, we want now to see how to describe a FF in \verb|VHDL|.
+
+Recall (see \autoref{sec:FF}) that a FF with input \verb|D|, pass its output to \verb|Q| and its stays at \verb|Q| till the next rising edge of the clock.\\
+
+\verb|VHDL| likes to describe things using behaviour, so if we give it the behaviour of a FF, the tools will figure it out and give us the FF we want.\\
+
+\subsection{Signal Attributes}
+
+Before we need to learn a new concept in \verb|VHDL|, and that is what we call an attribute. 
+
+An attribute is specific to data type, and we learn in this section attributes specific to signal type, shown in \autoref{fig:rtl:sig_attributes}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/sig_attributes}
+\caption{Signal Attributes}
+\label{fig:rtl:sig_attributes}
+\end{figure}
+
+\begin{itemize}
+
+\item The attribute we use for now on a signal \verb|S| is called \verb|event|
+
+	\begin{itemize}
+	\item it is \verb|true| when event occured, that is the signal \verb|S| has changed its value
+	\end{itemize}
+
+\item Other attributes like \verb|stable| will be used later
+
+\end{itemize}
+
+
+\uti{Attribute Concept:} \todo{Attribute Concept} 
+
+\begin{itemize}
+\item \textit{To verify this definition I wrote later, when I dive more in data type}
+
+\item \textit{till now, I didn't know the difference between a normal variable in VHDL and signal for example}
+
+	\begin{itemize}
+	\item \textit{To do a search about this later when finishing this course}
+	\end{itemize}
+
+\end{itemize}
+
+
+\newpage
+
+\subsection{Modeling D-FF}
+\label{sub:dff_modeling}
+
+Now we can look at the code of D-FF shown in \autoref{fig:rtl:DFF_VHDL}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/DFF_VHDL}
+\caption{D-FF in VHDL}
+\label{fig:rtl:DFF_VHDL}
+\end{figure}
+
+There are 2 methods to describe a D-FF in \verb|VHDL|:
+
+\begin{itemize}
+
+\item using event on \verb|CLK| signal
+
+	\begin{itemize}
+	\item This $\mathrm{1}^\mathrm{st}$ approach measn that the clock signal has change value from 0 to 1 (rising edge)
+	\end{itemize}
+
+\item $\mathrm{2}^\mathrm{nd}$ approach using function \verb|rising_edge()|
+
+\end{itemize}
+
+Note that input \verb|D| is not in the sensitivity list, because a D-FF change its value only at the clock signal, so even if we call \verb|D| an input, the FF works on the signal changes only, that's why in the \verb|process| we don't put \verb|D|.\\
+
+
+\newpage
+\subsection{Other D-FF Modeling}
+
+In \autoref{fig:rtl:D_FF_vdhl_all}, we have other possibilities to describe D-FF in \verb|VHDL|
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/D_FF_vdhl_all}
+\caption{D-FF in VHDL}
+\label{fig:rtl:D_FF_vdhl_all}
+\end{figure}
+
+\begin{itemize}
+\item The ones at the left fail to synthesis, because tools accept only RTL style on a clocked process
+\end{itemize}
+
+\uti{Question to Claude: clock process for D-FF} \todo{Question to Claude: clock process for D-FF}
+
+\begin{itemize}
+
+\item \textit{Why they fail, even their behaviour is correct ?}
+
+\item \textit{What the author meant by RTL styel for a clocked process ? because he didn't explain previously I think}
+
+
+\end{itemize}
+
+\newpage
+\subsection{FF Syntesis}
+
+Now we have seen FF in \verb|VHDL| and how to model it correctly, what we can also is to put any statement beneath \verb|CLK| condition of rising edge, as shown in \autoref{fig:rtl:reg_synthesis_using_D_FF}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/reg_synthesis_using_D_FF}
+\caption{D-FF in VHDL}
+\label{fig:rtl:reg_synthesis_using_D_FF}
+\end{figure}
+
+\begin{itemize}
+
+\item Any assignment beneath the rising edge, create a FF for the particular In-Out as shown in \autoref{fig:rtl:reg_synthesis_using_D_FF}.
+
+\end{itemize}
+
+\newpage
+\subsection{Resetable FF}
+\label{sub:reset_ff}
+
+We can also create some FF with a reset input. This can be used in various application, like resetting a state machine, or reset a counter when counting. However, a FF with a reset consumes much resrouces on FPGA, so we need to use it only when it is necessary.\\
+
+We see 2 examples to see how asynchrounous reset work in \verb|VDHL|:
+
+
+\begin{enumerate}
+
+\item D-FF with a asynchronous reset. This a classical example
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/D_FF_reset}
+\caption{D-FF in VHDL with a reset input}
+\label{fig:rtl:D_FF_reset}
+\end{figure}
+
+\item Counter application
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/counter_vhdl_reset}
+\caption{Counter application}
+\label{fig:rtl:counter_vhdl_reset}
+\end{figure}
+
+	\begin{itemize}
+	\item We declare an internal signal \verb|I-count| to make the counting increment \verb|I-count <= I-count +1|
+	
+	\item That's because \verb|VHDL| has rule regarding signal created as output as \verb|COUNT|: we can't use these signal in the right hand side to make an assignment
+	
+	
+	\item That' why we create an internal signal, then make the assignment (\verb|COUNT <= I-count|, which is a conccurrent statment) at the end after \verb|end process| 
+	\end{itemize}
+
+\end{enumerate}
+
+\subsection{Clock Falling Edge} 
+
+There is one thing we usually do in a desing, and that is modelling a falling edge of a clock. The code is shown in \autoref{fig:rtl:clck_fall_edge}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/clck_fall_edge}
+\caption{Clock Falling Edge}
+\label{fig:rtl:clck_fall_edge}
+\end{figure}
+
+\begin{itemize}
+
+\item we declare an intermediate signal \verb|clk_inverse| of type \verb|bit|
+
+\item In \verb|VHDL|, it is recommended to inverse the clock signal first, as in \verb|clk_inverse <= not clk|
+
+\item Then use the method used in \ref{sub:dff_modeling} on the inverted \verb|clk_inverse|
+
+\item The reason we do this is because \verb|clk_inverse| tends to perform better in the synthesis tools
+
+\end{itemize}
+
+
+\newpage
+\section{Intro to Synchronous Desing}
+\label{sec:synch_desing}
+
+
+In this section we learn about syncrhonous desing, which is an important topic, and used allot in FPGA work. This topic is not in relation directly with \verb|VHDL|, but it is important to learn it so we can proceed to a good desing choice.\\
+
+\uti{Intro syncrhonous desing} \todo{Intro syncrhonous desing}
+
+\begin{itemize}
+\item \textit{To rephrase it later}
+\end{itemize}
+
+The goal of a synchronous desing is to simply use 1 clock signal for all our FF used in our design, as shown in \autoref{fig:rtl:synch_desing_def}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/synch_desing_def}
+\caption{Some asynchronous desing example}
+\label{fig:rtl:synch_desing_def}
+\end{figure}
+
+If we don't follow this desing, we may end up having complex timing realtionship among clock singal, input and output of FF, resulting in not resepecting metastability or timing constraints, as we will see in later sections.
+
+\newpage
+\subsection{Asynchronous Desing Example}
+\label{sub:asynch_examples}
+
+To understand more the importance of syncrhonous desing, let's see some asynchronous desing methodlogy. They are shown in \autoref{fig:rtl:asynch_des_examp}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/asynch_des_examp}
+\caption{Some asynchronous desing example}
+\label{fig:rtl:asynch_des_examp}
+\end{figure}
+
+\begin{itemize}
+
+\item All the above desing create some comlex timing relation ship, in which it may possibily cause to not meet the timing constraints, or the metastability conditions
+
+\item $\mathrm{1}^\mathrm{st}$ example: comes from the idea designer want to create their own clock signal, where they use FF and some combinatoral logic to create their own clock signal, and feed it to the clock of $\mathrm{2}^\mathrm{nd}$ FF
+
+	\begin{itemize}
+	\item This generate a complex timing relationship between the timing of generating this clock, and the timing the $\mathrm{2}^\mathrm{nd}$ FF uses this clock.
+	
+	Synthesis tools can't figure out this relation.
+	\end{itemize}
+
+
+\item $\mathrm{2}^\mathrm{nd}$ example: using a clock enable.
+
+The clock is only active when \verb|ENABLE| is high, since the clock is feed using an \verb|AND| gate.
+
+	\begin{itemize}
+	\item This can work, and can meet timing constraint, but still we have the system fail every 1 billion edge let's say, causing the system to fail every few days for example
+	
+	\end{itemize}
+
+\uti{clock gating enable fail scenario} \todo{clock gating enable fail scenario}:
+
+\textit{Maybe nice to ask Claude to generate a timing failing scenario along with the timing diagram, to understand more when it fails, and how the timing diagram look like}
+
+\item $\mathrm{3}^\mathrm{rd}$ example:
+
+\uti{latching data from data bus:} \todo{latching data from data bus}
+
+\textit{I didn't understand the application here, and what are we doing exactly, I will see it later on.}
+
+\textit{But again same idea always: creat a complex timing relationship among all system components: here the processor, the FF, the data,...}
+
+\end{itemize}
+
+
+A $\mathrm{4}^\mathrm{th}$ example is shown in \autoref{fig:rtl:counter_asynch}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.35,frame]{Figures/rtl/counter_asynch}
+\caption{Counter using asynchronous input to reset the counting}
+\label{fig:rtl:counter_asynch}
+\end{figure}
+
+\begin{itemize}
+
+\item What is bad in this desing, is that we set up a complex relation between the combinatoral logic we have for the counter, the logic of the comparator we have on the value of 8, and the clock signal its self.
+
+\end{itemize}
+
+
+\uti{Asynch design example} \todo{Asynch design example}
+
+\begin{itemize}
+
+\item \textit{To redo this later and relisten to the lecture}
+
+\item \textit{I didn't understand quite well in detail, how these desing could get wrong, and how the timing could get complex for the synthesis tools}
+
+\item \textit{This has to do with timing analysis topic}
+
+	\begin{itemize}
+	\item \textit{I didn't focus allot on this concept while stuyding logic desing in the theoratical part}
+	\end{itemize}
+
+\end{itemize}
+
+
+\newpage
+\subsection{Solution using synchronous desing}
+\label{sub:synch_tech_examples}
+
+Let's take a look how can we make a sychronous desing for the cases seen in \autoref{fig:rtl:asynch_des_examp}.
+
+\underline{Data Bus case:}
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.3,frame]{Figures/rtl/data_bus_synch}
+\caption{Data bus capture}
+\label{fig:rtl:data_bus_synch}
+\end{figure}
+
+\underline{Clock Gating:}
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.3,frame]{Figures/rtl/clock_gate_synch}
+\caption{Clock gating}
+\label{fig:rtl:clock_gate_synch}
+\end{figure}
+
+
+The thing among the above examples in the MUX usage, and more specifically its control signal:
+
+\begin{itemize}
+
+\item In data bus: when \verb|Data Strobe| is enabled, \verb|Data| is being captured at the output of FF in \verb|Reg Data|
+
+	\begin{itemize}
+	\item Note this happen between $\mathrm{3}^\mathrm{rd}$ and $\mathrm{4}^\mathrm{rth}$ clock cycle
+	\end{itemize}
+
+
+\item Same concept in clock gating (\autoref{fig:rtl:clock_gate_synch}), where \verb|Enable| is used as the control signal for the MUX
+
+\end{itemize}
+
+\newpage
+
+The \verb|VHDL| code for both examples is shown in \autoref{fig:rtl:clock_gate_data_bus_synch_vhdl}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.46,frame]{Figures/rtl/clock_gate_data_bus_synch_vhdl}
+\caption{VHDL for clock enabling and data bus applications}
+\label{fig:rtl:clock_gate_data_bus_synch_vhdl}
+\end{figure}
+
+In both code:
+
+\begin{itemize}
+
+\item The priority is for the \verb|Reset-f| signal, that's why we put in $\mathrm{1}^\mathrm{st}$ case of the \verb|if else| chain.
+
+\item For capturing output, we declare intermediate signal after \verb|architecture|, to capture the output before the process begins in both example, as we did in $\mathrm{1}^\mathrm{st}$ time we saw the counter application in \ref{sub:reset_ff}.
+
+	\begin{itemize}
+	\item \verb|signa I-Data| for clock enabling
+	
+	\item \verb|I-Reg-Data| for data bus
+	\end{itemize}
+
+
+\item Note also for both, the MUX control cases check is happening after detecting the rising edge of the clock, using \verb|elsif clk'event and clk = '1' then|
+
+\end{itemize}
+
+
+
+\newpage
+Finally for the counter example, alternative implementation is shown in \autoref{fig:rtl:counter_synch}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.35,frame]{Figures/rtl/counter_synch}
+\caption{Counter in a synchronous way}
+\label{fig:rtl:counter_synch}
+\end{figure}
+
+	\begin{itemize}
+	\item The target final count (\verb|7| in this case) is fed as the control signal for the MUX
+	
+	\item When it is enabled, we reset the counting back to \verb|0| again
+	\end{itemize}
+
+
+The \verb|VHDL| code is shown in \autoref{fig:rtl:count_synch_vhdl}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.35,frame]{Figures/rtl/count_synch_vhdl}
+\caption{VHDL for synchronous counter desing}
+\label{fig:rtl:count_synch_vhdl}
+\end{figure}
+
+
+\newpage
+
+\subsection{Circuit Timing}
+
+In preivous sections we discussed how to keep desing synchronous and preserve the timing constraint.\\
+
+We have also the timing circuit constraint, that is the top level input and output connected to our circuit board.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/timing_in_out_pins}
+\caption{Input Output pin timing}
+\label{fig:rtl:timing_in_out_pins}
+\end{figure}
+
+The delay from let's say from input pin to the $\mathrm{1}^\mathrm{st}$ FF in our FPGA need to be taken into account in our timing analysis, and same apply from output side.\\
+
+That's why usually it is better to register our output before reaching the output pins.\\
+
+\uti{saving result to register, timing analysis} \todo{saving result to register,timing analysis}
+
+\begin{itemize}
+
+\item \textit{I remember this step in HLS course, but I didn't understand why we do that, the author didn't explain exactly why}
+
+\item  \textit{To revisit this section later when starting with the advanced course, containing the static timing analysis part}
+
+\end{itemize}
+
+
+\newpage
+\section{RTL Styles}
+\label{sec:rtl_styles}
+
+In previous section, we learned some introductory concept to keep our desing synchronous. Now we move to the $\mathrm{2}^\mathrm{nd}$ topic of this chapter, is designing through the RTL style. \\
+
+Recall from \ref{sub:vhdl_1}, that \verb|VHDL| can be used for modeling and simulation pure electornic circuit. In this case, we can use full capacity and features of the language.
+
+Wherease when we want to model the behaviour of certain hardware, and synthesis our desing into logic gates using synthesis tools, the style we are going to use is called RTL, which stands for register transfer level.
+
+In other words, we learn how to combine RTL style, and use it in desing encountered in previous sections (synchrnous desing, FF and sequential elements), and in combinational logic also.\\
+
+
+Before getting started,we recall the different style we can use in modeling either combinational or sequential logic, shown in \autoref{fig:rtl:rev_modeling_style}
+
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/rev_modeling_style}
+\caption{Modeling style for combinational and sequential logic}
+\label{fig:rtl:rev_modeling_style}
+\end{figure}
+
+\begin{itemize}
+
+\item For combinational: we have many style, including using a clock process
+
+\item For sequential, we can only use clock process
+
+\end{itemize}
+
+
+\newpage
+
+\subsection{General Example}
+
+Let's start by take some example. A $\mathrm{1}^\mathrm{st}$ one is shown in \autoref{fig:rtl:rtl_ex_1}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.4,frame]{Figures/rtl/rtl_ex_1}
+\caption{Exampe 1}
+\label{fig:rtl:rtl_ex_1}
+\end{figure}
+
+\begin{itemize}
+
+\item To model the system, we choose the clock process, even if we have some combinatorial components
+
+
+\item the \verb|reset| has the higest priority, so it is the $\mathrm{1}^\mathrm{st}$ case in the \verb|if-else| chain
+
+\item When we have some combinatorial component like \verb|B|: under the clock event (\verb|elsif clk' event ...|), we use some \verb|if| or whatever we want, then we make the assignment for \verb|C|
+
+\item Same for \verb|D+E|
+
+\end{itemize}
+
+\newpage
+\subsection{Johnson Counter}
+
+Another example is the Johnson counter example, shown in \autoref{fig:rtl:johns_count_1proc}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[jc]
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.9) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.4) -- (2.4,2.4) -- (3,2.0) -- (3,0.8) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.9) {0};
+  \node[font=\footnotesize] at (2.58,0.9) {1};
+  % D flip-flop
+  \draw[jcblock] (4,0) rectangle (5.6,2);
+  \node at (4.25,1.4) {D};
+  \node at (5.35,1.4) {Q};
+  \draw[jcblock] (4,0.25) -- (4.25,0.45) -- (4,0.65);
+  \draw[jcblock] (4.8,-0.1) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.9);
+  \draw[jcwire,->] (-0.9,0.9) node[jclabel,left] {11111} -- (2.4,0.9);
+  \draw[jcwire,->] (-0.9,-0.3) node[jclabel,left] {X1EPOCH} -- (2.7,-0.3) -- (2.7,0.6);
+  \draw[jcwire,->] (3,1.4) -- (4,1.4);
+  \draw[jcwire,->] (5.6,1.4) -- (7.2,1.4) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (6.4,1.4) circle (1.5pt);
+  \draw[jcwire,->] (6.4,1.4) -- (6.4,3.0) -- (0.2,3.0) -- (ns.north);
+  \draw[jcwire,->] (3.5,-0.9) node[jclabel,below] {CLK} -- (3.5,0.45) -- (4,0.45);
+  \draw[jcwire] (4.8,-0.9) node[jclabel,below] {RESET\_F} -- (4.8,-0.2);
+\end{tikzpicture}
+\caption{Johnson counter, single clock process}
+\label{fig:rtl:johns_count_1proc}
+\end{figure}
+
+\begin{itemize}
+
+\item The Johnson counter counts by shifting the bits 1 position to the left, and the push away bit is inverted and put as feedback (inverting the MSB).
+
+\item The counter reset when it reach some \verb|x-epoch| value, and the reset value is all 1.
+
+\item A $\mathrm{1}^\mathrm{st}$ implementation shown using a shift register implementation , in a signle clock process (\autoref{lst:rtl:jcnt_imp_1})
+
+
+\end{itemize}
+
+\begin{vhdlbox}[label={lst:rtl:jcnt_imp_1}]{JCNT\_CLOCK: single clock process}
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    if X1EPOCH = '1' then
+      JCNTR <= (others => '1');
+    else
+      JCNTR(0)          <= not JCNTR(4);
+      JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+    end if;
+  end if;
+end process;
+\end{vhdlbox}
+
+The two statements under the \verb|else| branch do the counting. Their bit-level meaning is shown below.
+
+\begin{tcbraster}[raster columns=2, raster equal height, raster column skip=4mm]
+\begin{vhdlbox}{Feedback with inversion}
+JCNTR(0) <= not JCNTR(4);
+
+-- bit 0 = inverted old MSB:
+-- JCNTR(4)='1' -> JCNTR(0)='0'
+-- JCNTR(4)='0' -> JCNTR(0)='1'
+\end{vhdlbox}
+\begin{vhdlbox}{Shift left by one}
+JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+
+-- is equivalent to:
+JCNTR(4) <= JCNTR(3);
+JCNTR(3) <= JCNTR(2);
+JCNTR(2) <= JCNTR(1);
+JCNTR(1) <= JCNTR(0);
+\end{vhdlbox}
+\end{tcbraster}
+
+Both assignments read the values from \emph{before} the clock edge, and all bits update together. The two statements are therefore equivalent to the single concatenation:
+
+\begin{vhdlbox}{Equivalent single statement}
+JCNTR <= JCNTR(3 downto 0) & (not JCNTR(4));
+\end{vhdlbox}
+
+
+\underline{Difference between VHDL (hardware) and normal programming (software):}\\
+
+In other words, the statment \verb|JCNTR(0) <= not JCNTR(4)| and
+
+\verb|JCNTR(4 downto 1) <= JCNTR(3 downto 0)| (shift left), can be seen in a bit by bit, using the following code:
+
+\begin{vhdlbox}{Equivalent code bit by bit}
+-- shift left: JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+JCNTR(4) <= JCNTR(3); 
+JCNTR(3) <= JCNTR(2);
+JCNTR(2) <= JCNTR(1);
+JCNTR(1) <= JCNTR(0);
+
+-- the first statement (inversion of MSB)
+JCNTR(0) <= not JCNTR(4); 
+\end{vhdlbox}
+
+In normal programming, we might think that \verb|JCNTR(4)| is overwritten by some value, sinc we have \verb|JCNTR(4) <= JCNTR(3)|, and then we use \verb|JCNTR(4)| again in the inversion (\verb|JCNTR(0) <= not JCNTR(4)|).
+
+However, \verb|JCNTR(4)| will not be overwritten. This is because  in \verb|VHDL|, inside a clocked process, a signal assignment (\verb|<=|) does not update the signal right away. 
+
+All right-hand sides read the old values from before the clock edge. All left-hand sides get their new values together, at the end of the process. So the order of the two statements doesn't matter. JCNTR(0) <= not JCNTR(4) uses the old bit 4, even though bit 4 is being overwritten on the next line. That is exactly how real flip-flops behave: they all sample their D inputs on the same edge.
+
+
+\newpage
+\subsubsection{$\mathrm{2}^\mathrm{nd}$ implementation of Johnson Counrter}
+
+We can also implement Johnson counter using a combination process and a sequential process also, as shown in \autoref{lst:rtl:jcnt_imp_2}.
+
+\begin{vhdlbox}[label={lst:rtl:jcnt_imp_2}]{JCNT\_COMB: combinational process (next state)}
+-- Combinatorial part
+JCNT_COMB: process (X1EPOCH, JCNTR)
+begin
+  if X1EPOCH = '1' then
+    NEXT_JCNTR <= (others => '1');
+  else
+    NEXT_JCNTR(0)          <= not JCNTR(4);
+    NEXT_JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+  end if;
+end process;
+
+-- Clock part: 'NEXT_JCNTR' is used from 'JCNT_COMB' process
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    JCNTR <= NEXT_JCNTR;
+  end if;
+end process;
+\end{vhdlbox}
+
+The schematic of \autoref{lst:rtl:jcnt_imp_2}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[jc]
+  % groups
+  \draw[jcgroup] (-1.1,-0.85) rectangle (3.35,2.65);
+  \node[anchor=north west, font=\footnotesize\ttfamily, text=gray]
+       at (-1.1,-0.85) {JCNT\_COMB};
+  \draw[jcgroup] (5.3,-0.85) rectangle (7.5,2.65);
+  \node[anchor=north east, font=\footnotesize\ttfamily, text=gray]
+       at (7.5,2.65) {JCNT\_CLOCK};
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.6) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.1) -- (2.4,2.1) -- (3,1.7) -- (3,0.5) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.6) {0};
+  \node[font=\footnotesize] at (2.58,0.6) {1};
+  % D flip-flop
+  \draw[jcblock] (5.6,-0.3) rectangle (7.2,1.9);
+  \node at (5.85,1.1) {D};
+  \node at (6.95,1.1) {Q};
+  \draw[jcblock] (5.6,-0.05) -- (5.85,0.15) -- (5.6,0.35);
+  \draw[jcblock] (6.4,-0.4) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.6);
+  \draw[jcwire,->] (-1.7,0.6) node[jclabel,left] {11111} -- (2.4,0.6);
+  \draw[jcwire,->] (-1.7,-0.5) node[jclabel,left] {X1EPOCH} -- (2.7,-0.5) -- (2.7,0.3);
+  \draw[jcwire,->] (3,1.1) -- (5.6,1.1);
+  \node[jclabel, font=\footnotesize\ttfamily, above] at (4.32,1.1) {NEXT\_JCNTR};
+  \draw[jcwire,->] (7.2,1.1) -- (8.8,1.1) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (8.0,1.1) circle (1.5pt);
+  \draw[jcwire,->] (8.0,1.1) -- (8.0,3.2) -- (0.2,3.2) -- (ns.north);
+  \draw[jcwire,->] (5.0,-1.4) node[jclabel,below] {CLK} -- (5.0,0.15) -- (5.6,0.15);
+  \draw[jcwire] (6.4,-1.4) node[jclabel,below] {RESET\_F} -- (6.4,-0.5);
+\end{tikzpicture}
+\caption{Johnson counter, combinational process + clocked process}
+\label{fig:rtl:johns_count_2proc}
+\end{figure}
+
+
+\newpage
+\subsubsection{Comparison of the two implementations}
+
+\autoref{lst:rtl:jcnt_compare} puts the code of the $\mathrm{1}^\mathrm{st}$ implementation (\autoref{lst:rtl:jcnt_imp_1}) and of the $\mathrm{2}^\mathrm{nd}$ implementation (\autoref{lst:rtl:jcnt_imp_2}) side by side, and \autoref{fig:rtl:johns_count_compare} shows their schematics one above the other.
+
+\begin{vhdlcompare}[label={lst:rtl:jcnt_compare}]{Johnson counter: single clock process vs. combinational + clocked process}
+\textbf{\small $\mathrm{1}^\mathrm{st}$: single clock process}
+\begin{lstlisting}[style=vhdlcompact]
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    if X1EPOCH = '1' then
+      JCNTR <= (others => '1');
+    else
+      JCNTR(0)          <= not JCNTR(4);
+      JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+    end if;
+  end if;
+end process;
+\end{lstlisting}
+\tcblower
+\textbf{\small $\mathrm{2}^\mathrm{nd}$: combinational + clocked process}
+\begin{lstlisting}[style=vhdlcompact]
+JCNT_COMB: process (X1EPOCH, JCNTR)
+begin
+  if X1EPOCH = '1' then
+    NEXT_JCNTR <= (others => '1');
+  else
+    NEXT_JCNTR(0)          <= not JCNTR(4);
+    NEXT_JCNTR(4 downto 1) <= JCNTR(3 downto 0);
+  end if;
+end process;
+
+JCNT_CLOCK: process (CLK, RESET_F)
+begin
+  if RESET_F = '0' then
+    JCNTR <= (others => '1');
+  elsif CLK'event and CLK = '1' then
+    JCNTR <= NEXT_JCNTR;
+  end if;
+end process;
+\end{lstlisting}
+\end{vhdlcompare}
+
+\begin{table}[h]
+\centering
+\caption{Comparison of the two Johnson counter implementations}
+\label{tab:rtl:jcnt_compare}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|}
+\hline
+ & \textbf{$\mathrm{1}^\mathrm{st}$: single clock process} & \textbf{$\mathrm{2}^\mathrm{nd}$: comb. + clocked process} \\
+\hline
+Number of processes & 1 (\texttt{JCNT\_CLOCK}) & 2 (\texttt{JCNT\_COMB} and \texttt{JCNT\_CLOCK}) \\
+\hline
+Sensitivity list & \texttt{CLK, RESET\_F} & \texttt{X1EPOCH, JCNTR} (comb.) \newline \texttt{CLK, RESET\_F} (clocked) \\
+\hline
+Next-state logic & Written inside the clocked process, under the clock edge & Written in its own combinational process \\
+\hline
+Extra signal & None & \texttt{NEXT\_JCNTR} (D input of the FFs) \\
+\hline
+Clocked process & Holds the whole counter behaviour & Only copies \texttt{NEXT\_JCNTR} into \texttt{JCNTR} \\
+\hline
+Synthesized hardware & \multicolumn{2}{>{\raggedright\arraybackslash}p{0.69\textwidth}|}{Same: 5 D-FFs, an inverter on the feedback, and a mux selecting the preload \texttt{11111} when \texttt{X1EPOCH = \textquotesingle{}1\textquotesingle{}}} \\
+\hline
+\textit{My remarks}\vspace{2cm} & & \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\subfloat[$\mathrm{1}^\mathrm{st}$ implementation: single clock process]{%
+\begin{tikzpicture}[jc]
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.9) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.4) -- (2.4,2.4) -- (3,2.0) -- (3,0.8) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.9) {0};
+  \node[font=\footnotesize] at (2.58,0.9) {1};
+  % D flip-flop
+  \draw[jcblock] (4,0) rectangle (5.6,2);
+  \node at (4.25,1.4) {D};
+  \node at (5.35,1.4) {Q};
+  \draw[jcblock] (4,0.25) -- (4.25,0.45) -- (4,0.65);
+  \draw[jcblock] (4.8,-0.1) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.9);
+  \draw[jcwire,->] (-0.9,0.9) node[jclabel,left] {11111} -- (2.4,0.9);
+  \draw[jcwire,->] (-0.9,-0.3) node[jclabel,left] {X1EPOCH} -- (2.7,-0.3) -- (2.7,0.6);
+  \draw[jcwire,->] (3,1.4) -- (4,1.4);
+  \draw[jcwire,->] (5.6,1.4) -- (7.2,1.4) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (6.4,1.4) circle (1.5pt);
+  \draw[jcwire,->] (6.4,1.4) -- (6.4,3.0) -- (0.2,3.0) -- (ns.north);
+  \draw[jcwire,->] (3.5,-0.9) node[jclabel,below] {CLK} -- (3.5,0.45) -- (4,0.45);
+  \draw[jcwire] (4.8,-0.9) node[jclabel,below] {RESET\_F} -- (4.8,-0.2);
+\end{tikzpicture}}
+
+\vspace{4mm}
+
+\subfloat[$\mathrm{2}^\mathrm{nd}$ implementation: combinational process + clocked process]{%
+\begin{tikzpicture}[jc]
+  % groups
+  \draw[jcgroup] (-1.1,-0.85) rectangle (3.35,2.65);
+  \node[anchor=north west, font=\footnotesize\ttfamily, text=gray]
+       at (-1.1,-0.85) {JCNT\_COMB};
+  \draw[jcgroup] (5.3,-0.85) rectangle (7.5,2.65);
+  \node[anchor=north east, font=\footnotesize\ttfamily, text=gray]
+       at (7.5,2.65) {JCNT\_CLOCK};
+  % next-state logic
+  \node[jcblock, ellipse, minimum width=2.2cm, minimum height=0.8cm,
+        font=\footnotesize] (ns) at (0.2,1.6) {shift \& invert};
+  % mux
+  \draw[jcblock] (2.4,0.1) -- (2.4,2.1) -- (3,1.7) -- (3,0.5) -- cycle;
+  \node[font=\footnotesize] at (2.58,1.6) {0};
+  \node[font=\footnotesize] at (2.58,0.6) {1};
+  % D flip-flop
+  \draw[jcblock] (5.6,-0.3) rectangle (7.2,1.9);
+  \node at (5.85,1.1) {D};
+  \node at (6.95,1.1) {Q};
+  \draw[jcblock] (5.6,-0.05) -- (5.85,0.15) -- (5.6,0.35);
+  \draw[jcblock] (6.4,-0.4) circle (0.1);
+  % wires
+  \draw[jcwire,->] (ns.east) -- (2.4,1.6);
+  \draw[jcwire,->] (-1.7,0.6) node[jclabel,left] {11111} -- (2.4,0.6);
+  \draw[jcwire,->] (-1.7,-0.5) node[jclabel,left] {X1EPOCH} -- (2.7,-0.5) -- (2.7,0.3);
+  \draw[jcwire,->] (3,1.1) -- (5.6,1.1);
+  \node[jclabel, font=\footnotesize\ttfamily, above] at (4.32,1.1) {NEXT\_JCNTR};
+  \draw[jcwire,->] (7.2,1.1) -- (8.8,1.1) node[jclabel,right] {JCNTR};
+  \fill[blue!50!black] (8.0,1.1) circle (1.5pt);
+  \draw[jcwire,->] (8.0,1.1) -- (8.0,3.2) -- (0.2,3.2) -- (ns.north);
+  \draw[jcwire,->] (5.0,-1.4) node[jclabel,below] {CLK} -- (5.0,0.15) -- (5.6,0.15);
+  \draw[jcwire] (6.4,-1.4) node[jclabel,below] {RESET\_F} -- (6.4,-0.5);
+\end{tikzpicture}}
+\caption{Johnson counter schematics: $\mathrm{1}^\mathrm{st}$ implementation (top) vs. $\mathrm{2}^\mathrm{nd}$ implementation (bottom)}
+\label{fig:rtl:johns_count_compare}
+\end{figure}
+
+
+
+
+\newpage
+\section{Summary RTL}
+
+
+\begin{itemize}
+
+\item Output signal rule (see counter application in \ref{sub:reset_ff}): output signal can't be used in making assignment or during computation in a \verb|process|.
+
+We have to declare some intermediate signal $\mathrm{1}^\mathrm{st}$, and make the assignment of the output signal in a conccurrent manner, that is outside a \verb|process|
+
+\item Synchronous desing (\ref{sec:synch_desing})
+
+	\begin{itemize}
+	\item using same clock signal to all our FF.
+	
+	More easier for the synthesis tool to figure the timing constraints, if we can use the clock at full frequency or not
+	
+	\item Saw some examples using asynchronous technique (\ref{sub:asynch_examples}), then their alternative using synchronous technique (\ref{sub:synch_tech_examples}), with their \verb|VHDL| code
+	\end{itemize}
+
+
+\item RTL style (\ref{sec:rtl_styles})
+
+	\begin{itemize}
+	\item Any signal assignment during clock process infer a register
+	\end{itemize}
+
+\end{itemize}
+
+
+
+
+
+
