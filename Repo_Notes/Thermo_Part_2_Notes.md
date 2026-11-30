@@ -17,6 +17,7 @@
     - [The if-else](#the-if-else)
     - [Signal assignment](#signal-assignment)
     - [Test bench must be updated](#test-bench-must-be-updated)
+    - [Multiply driven signal: splitting into 2 processes](#multiply-driven-signal-splitting-into-2-processes)
   - [Extra Notes](#extra-notes)
     - [Comparing bit\_vector with \> and \<](#comparing-bit_vector-with--and-)
   - [Test bench](#test-bench)
@@ -289,6 +290,133 @@ To do:
   - then `sw_cool = '0'` while still hot → `ac = '0'` (this is the case that failed in my implementation)
   - `sw_cool = '1'` but cold → `ac = '0'`
   - `temp_current = temp_desired` → `ac = '0'` and `furnace = '0'`
+
+### Multiply driven signal: splitting into 2 processes
+
+<u>Context</u>
+
+I refactored `thermostat_src.vhd`: instead of 1 big process for both the display and the AC/Furnace, I split it into 2 processes (as the author does). The simulation then failed at the **elaborate** step with:
+
+```
+[XSIM 43-3249] File .../test_theromstat.vhd, line 38. Unresolved signal "ac" is multiply driven.
+```
+
+<u>Version 1: single process (works)</u>
+
+```vhdl
+process(select_disp,
+        sw_cool,sw_heat,
+        temp_current,temp_desired)
+begin
+
+    -- Display
+    if select_disp = '1' then
+        temp_disp <= temp_current;
+    else
+        temp_disp <= temp_desired;
+    end if;
+
+    -- AC and Furnace
+    ac      <= '0';  -- defaults (inside the process)
+    furnace <= '0';
+
+    if sw_cool = '1' and temp_current > temp_desired then
+        ac <= '1';
+    end if;
+
+    if sw_heat = '1' and temp_current < temp_desired then
+        furnace <= '1';
+    end if;
+
+end process;
+```
+
+<u>Version 2: 2 processes, WRONG (multiply driven error)</u>
+
+When splitting, the default lines ended up **between** the 2 processes, i.e. **outside** any process:
+
+```vhdl
+DISPLAY: process(select_disp, temp_current, temp_desired)
+begin
+    if select_disp = '1' then
+        temp_disp <= temp_current;
+    else
+        temp_disp <= temp_desired;
+    end if;
+end process;
+
+-- WRONG: outside any process -> concurrent assignments = extra drivers
+ac      <= '0';
+furnace <= '0';
+
+TEMPRATURE: process(sw_cool, sw_heat, temp_current, temp_desired)
+begin
+    if sw_cool = '1' and temp_current > temp_desired then
+        ac <= '1';
+    end if;
+
+    if sw_heat = '1' and temp_current < temp_desired then
+        furnace <= '1';
+    end if;
+end process;
+```
+
+<u>What the error means</u>
+
+- **Multiply driven:** more than one source sets the value of `ac`:
+  1. `ac <= '0';` outside a process is a **concurrent statement**. VHDL treats it as its own small process, which drives `ac` with `'0'` permanently.
+  2. The `TEMPRATURE` process, which drives `ac <= '1'`.
+
+  It is like 2 wires soldered onto the same output pin: one stuck at `'0'`, the other sometimes driving `'1'`.
+- **Unresolved:** the type `bit` has no rule to combine 2 drivers (if one says `'0'` and the other `'1'`, there is no answer), so VHDL forbids it and elaboration fails. A **resolved** type like `std_logic` has such a rule: it would compile, but `ac` would show `'X'` (unknown) whenever the drivers disagree. So the bug would still be there, only hidden until simulation.
+- **Why the message points to the test bench (line 38, `signal ac, furnace`):** at elaboration, the design port `ac` is connected to the test bench signal `ac`, and that is where Vivado finds the 2 drivers. The cause is in the **source file**.
+- `furnace` has the same problem; Vivado just reports the first one it finds.
+
+<u>Why version 1 works</u>
+
+Inside a process, statements are **sequential**: they run in order, and the process is the **only driver** of each signal it assigns. That is why "the last assignment wins" works there. Outside a process, this rule does not apply: each concurrent assignment is a **separate driver**.
+
+<u>Version 3: 2 processes, CORRECT</u>
+
+Move the defaults **inside** the `TEMPRATURE` process, right after `begin`:
+
+```vhdl
+DISPLAY: process(select_disp, temp_current, temp_desired)
+begin
+    if select_disp = '1' then
+        temp_disp <= temp_current;
+    else
+        temp_disp <= temp_desired;
+    end if;
+end process; -- END process DISPLAY
+
+TEMPRATURE: process(sw_cool, sw_heat, temp_current, temp_desired)
+begin
+    ac      <= '0';  -- defaults: INSIDE the process, BEFORE the ifs
+    furnace <= '0';
+
+    if sw_cool = '1' and temp_current > temp_desired then
+        ac <= '1';
+    end if;
+
+    if sw_heat = '1' and temp_current < temp_desired then
+        furnace <= '1';
+    end if;
+end process; -- END process TEMPRATURE
+```
+
+Now each output has exactly one driver:
+
+| Signal | Driven by |
+|---|---|
+| `temp_disp` | `DISPLAY` process only |
+| `ac`, `furnace` | `TEMPRATURE` process only |
+
+Note: each process has its **own sensitivity list**, with only the inputs it reads (`DISPLAY` does not need the switches).
+
+> **Rule:** each signal must be driven from **exactly one place**: one process, **or** one concurrent assignment.
+
+Splitting into processes is good style (1 process per group of related outputs), as long as no signal is assigned in 2 different places.
 
 ## Extra Notes
 

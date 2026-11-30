@@ -28,46 +28,54 @@ architecture behav_thermo of thermo_en is
 
 begin -- start of architecture "behav_thermo"
 
-process(select_disp,
-        sw_cool,sw_heat,
-        temp_current,temp_desired)
-begin 
+DISPLAY: process(select_disp,
+            temp_current,temp_desired)
 
-    if select_disp = '1' then
-        temp_disp <= temp_current;
+            begin 
 
-    else
-        temp_disp <= temp_desired;
+                if select_disp = '1' then
+                    temp_disp <= temp_current;
 
-    end if;
+                else
+                    temp_disp <= temp_desired;
+                end if;
+
+            end process; -- END process DISPLAY    
 
     -- ====================== Part 2: AC and Furnace ======================
     -- Adding 'AC' and 'Furnace' functionality according to conditions
 
-    -- set default values: AC and Furnace in OFF state (must come BEFORE the ifs)
-    ac      <= '0';  
-    furnace <= '0';
-    -- Note: read i 'Thermo_Part_2_Notes.md' why using default values is necessary
-    -- and why the [ifs] alone are not enough    
+TEMPRATURE: process(sw_cool,sw_heat,
+            temp_current,temp_desired)
 
-    -- AC mode
-    if sw_cool = '1' and temp_current > temp_desired then
-        ac <= '1';
-    end if;  -- End AC mode
-    
-    -- Furnace mode    
-    if sw_heat = '1' and temp_current < temp_desired then
-        furnace <= '1';
-    end if; -- End Furnace mode
+        begin
 
-    -- Note: special case (edge case): when temparatures are equal
-    -- when temp_current = temp_desired, both '>' and '<' are false,
-    -- so ac and furnace are already '0' (no special case needed)
-    -- that is no extra [if temp_current = temp_desired then ...] is needed
-    
+        -- set default values: AC and Furnace in OFF state (must come BEFORE the ifs)
+        -- !!! must be INSIDE the process: outside it, they become concurrent
+        -- assignments = a 2nd driver for 'ac' and 'furnace' -> "multiply driven" error
+        ac      <= '0';
+        furnace <= '0';
+        -- Note: read 'Thermo_Part_2_Notes.md' why using default values is necessary
+        -- and why the [ifs] alone are not enough
 
-     
-end process;
+        -- AC mode
+        if sw_cool = '1' and temp_current > temp_desired then
+            ac <= '1';
+        end if;  -- End AC mode
+        
+        -- Furnace mode    
+        if sw_heat = '1' and temp_current < temp_desired then
+            furnace <= '1';
+        end if; -- End Furnace mode
+
+        -- Note: special case (edge case): when temparatures are equal
+        -- when temp_current = temp_desired, both '>' and '<' are false,
+        -- so ac and furnace are already '0' (no special case needed)
+        -- that is no extra [if temp_current = temp_desired then ...] is needed
+        
+
+        -- end process TEMPRATURE
+        end process;
 
 
 end behav_thermo;

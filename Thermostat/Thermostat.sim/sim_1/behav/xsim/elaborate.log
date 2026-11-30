@@ -8,8 +8,4 @@ Starting static elaboration
 Completed static elaboration
 Starting simulation data flow analysis
 Completed simulation data flow analysis
-Time Resolution for simulation is 1ps
-Compiling package std.standard
-Compiling architecture behav_thermo of entity xil_defaultlib.thermo_en [thermo_en_default]
-Compiling architecture test of entity xil_defaultlib.t_tempmux
-Built simulation snapshot T_TEMPMUX_behav
+ERROR: [XSIM 43-3249] File /home/lenovo/Simulation_Linux/HDL/Thermostat/Thermostat.srcs/sources_1/new/test_theromstat.vhd, line 38. Unresolved signal "ac" is multiply driven.
