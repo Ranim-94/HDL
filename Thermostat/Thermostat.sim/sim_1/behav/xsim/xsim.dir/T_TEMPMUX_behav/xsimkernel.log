@@ -1,7 +1,7 @@
-Running: xsim.dir/T_TEMPMUX_behav/xsimk -simmode gui -wdb T_TEMPMUX_behav.wdb -simrunnum 0 -socket 34641
+Running: xsim.dir/T_TEMPMUX_behav/xsimk -simmode gui -wdb T_TEMPMUX_behav.wdb -simrunnum 0 -socket 51565
 Design successfully loaded
 Design Loading Memory Usage: 179332 KB (Peak: 179384 KB)
-Design Loading CPU Usage: 790 ms
+Design Loading CPU Usage: 800 ms
 Simulation completed
 Simulation Memory Usage: 261068 KB (Peak: 318600 KB)
 Simulation CPU Usage: 800 ms

@@ -9,9 +9,8 @@
   - [Introduction](#introduction)
     - [Intro to theremostat system](#intro-to-theremostat-system)
   - [Test bench](#test-bench)
-  - [Part 2](#part-2)
-  - [Some errors while coding](#some-errors-while-coding)
-    - [if-else](#if-else)
+  - [Part 2: Adding temprature functionality](#part-2-adding-temprature-functionality)
+  - [Part 3: Adding registers for input and output](#part-3-adding-registers-for-input-and-output)
 
 ## Introduction
 
@@ -74,7 +73,7 @@ alt="Widget Types" width="450">
 <p><strong>Figure 5:</strong> Navigating the wav test</p>
 </div>
 
-## Part 2
+## Part 2: Adding temprature functionality
 
 Now we move to part 2, where we extend our system of [Figure 1](#fig1).
 
@@ -104,9 +103,21 @@ Now our themostat lab has extra functionalities, that is we have AC (for cooling
    - `TEMP_CURRENT` is low so it is cold
 
 
-## Some errors while coding
+## Part 3: Adding registers for input and output
 
-### if-else
+Concerning the 3rd lab, we add registers to input and output, as shown in [Figure 7](#fig7)
 
-- don't forget the keyword `then` after the `if`
-- not like normal programming languages, like no `then` is used in these languges, directly we type the statement
+<div id="fig7">
+<img src="Figures_VsCode/thermo_part_3.png" 
+alt="Widget Types" width="650">
+<p><strong>Figure 7:</strong> Adding registers</p>
+</div>
+
+<u>Steps and Hints:</u>
+
+- Add registers to inputs
+  - create internal signals for the registered input values
+- Registers the output 
+- Modify the test bench so we can validate the behaviour of the FF
+  
+- <u>Question:</u> how we can add FF to inputs and outputs, and keep the funtionality the same ?

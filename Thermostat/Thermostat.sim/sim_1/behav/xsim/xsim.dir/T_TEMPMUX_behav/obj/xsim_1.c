@@ -54,15 +54,16 @@
 #endif
 typedef void (*funcp)(char *, char *);
 extern int main(int, char**);
-IKI_DLLESPEC extern void execute_5(char*, char *);
+IKI_DLLESPEC extern void execute_6(char*, char *);
 IKI_DLLESPEC extern void execute_4(char*, char *);
+IKI_DLLESPEC extern void execute_5(char*, char *);
 IKI_DLLESPEC extern void vhdl_transfunc_eventcallback(char*, char*, unsigned, unsigned, unsigned, char *);
-funcp funcTab[3] = {(funcp)execute_5, (funcp)execute_4, (funcp)vhdl_transfunc_eventcallback};
-const int NumRelocateId= 3;
+funcp funcTab[4] = {(funcp)execute_6, (funcp)execute_4, (funcp)execute_5, (funcp)vhdl_transfunc_eventcallback};
+const int NumRelocateId= 4;
 
 void relocate(char *dp)
 {
-	iki_relocate(dp, "xsim.dir/T_TEMPMUX_behav/xsim.reloc",  (void **)funcTab, 3);
+	iki_relocate(dp, "xsim.dir/T_TEMPMUX_behav/xsim.reloc",  (void **)funcTab, 4);
 
 	/*Populate the transaction function pointer field in the whole net structure */
 }
