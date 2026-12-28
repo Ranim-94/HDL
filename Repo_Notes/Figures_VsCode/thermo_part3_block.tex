@@ -1,0 +1,89 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,backgrounds}
+\definecolor{rcol}{RGB}{0,120,80}     % *_r signals
+\definecolor{ccol}{RGB}{200,90,0}     % *_c signals
+\definecolor{ffcol}{RGB}{225,235,250}
+\definecolor{lgcol}{RGB}{255,245,225}
+\definecolor{bgcol}{RGB}{252,252,249}
+\definecolor{bgline}{RGB}{215,215,205}
+\newcommand{\sig}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\begin{tikzpicture}[show background rectangle, inner frame sep=10pt, background rectangle/.style={fill=bgcol, draw=bgline, rounded corners=6pt},
+  font=\small,
+  w/.style={-{Stealth[length=2mm]}, thick},
+  wr/.style={w, rcol},
+  wc/.style={w, ccol},
+  ffbox/.style={draw, thick, fill=ffcol},
+  logic/.style={draw, thick, fill=lgcol, ellipse, minimum width=2.6cm, minimum height=1.1cm, align=center}
+]
+% ================= BLOCK DIAGRAM =================
+% entity box
+\draw[dashed, gray] (0.9,-1.5) rectangle (13.6,5.3);
+\node[anchor=north west, gray, font=\footnotesize\ttfamily] at (0.95,5.25) {entity thermo\_en (TEMP\_CTL)};
+
+% INPUT_REG box
+\draw[ffbox] (1.6,0.2) rectangle (3.0,4.5);
+\node[font=\footnotesize\bfseries\ttfamily] at (2.3,4.75) {INPUT\_REG};
+\node[font=\scriptsize, align=center] at (2.3,0.75) {17\\D-FF};
+\draw[thick] (2.05,0.2) -- (2.3,0.45) -- (2.55,0.2); % clock triangle
+% OUTPUT_REG box
+\draw[ffbox] (10.6,0.2) rectangle (12.0,4.5);
+\node[font=\footnotesize\bfseries\ttfamily] at (11.3,4.75) {OUTPUT\_REG};
+\node[font=\scriptsize, align=center] at (11.3,0.75) {9\\D-FF};
+\draw[thick] (11.05,0.2) -- (11.3,0.45) -- (11.55,0.2);
+
+% combinational region
+\draw[dashed, ccol!70!black, rounded corners] (5.0,0.2) rectangle (9.0,4.5);
+\node[font=\scriptsize, ccol!70!black, align=center] at (7.0,4.75) {combinational logic (Part 2, unchanged)};
+\node[logic] (disp) at (7.0,3.45) {\sig{DISPLAY}\\[-1pt]\scriptsize mux};
+\node[logic] (temp) at (7.0,1.35) {\sig{TEMPRATURE}\\[-1pt]\scriptsize compare + switches};
+
+% input ports and D/Q
+\foreach \y/\name/\rn in {4.0/temp_current/temp_current_r, 3.3/temp_desired/temp_desired_r, 2.6/select_disp/select_disp_r, 1.9/sw_cool/sw_cool_r, 1.2/sw_heat/sw_heat_r}{
+  \draw[w] (0.2,\y) node[left, font=\footnotesize\ttfamily] {\detokenize\expandafter{\name}} -- (1.6,\y);
+  \node[font=\tiny] at (1.75,\y) {D};
+  \node[font=\tiny] at (2.85,\y) {Q};
+  \draw[thick, rcol] (3.0,\y) -- (4.6,\y);
+  \node[font=\scriptsize\ttfamily, rcol, anchor=south west, inner sep=1pt] at (3.0,\y) {\detokenize\expandafter{\rn}};
+}
+% fan-out from *_r to logic
+\draw[wr] (4.6,4.0) -- (disp.west);
+\draw[wr] (4.6,3.3) -- (disp.west);
+\draw[wr] (4.6,2.6) -- (disp.west);
+\draw[wr] (4.6,4.0) -- (temp.west);
+\draw[wr] (4.6,3.3) -- (temp.west);
+\draw[wr] (4.6,1.9) -- (temp.west);
+\draw[wr] (4.6,1.2) -- (temp.west);
+\foreach \y in {4.0,3.3,2.6,1.9,1.2} \fill[rcol] (4.6,\y) circle (1.4pt);
+
+% logic -> *_c -> OUTPUT_REG
+\draw[wc] (disp.east) -- (10.6,3.45) node[pos=0.55, above, font=\scriptsize\ttfamily] {temp\_disp\_c};
+\draw[wc] (temp.east) -- (9.6,1.35) |- (10.6,1.8) node[pos=0.75, above, font=\scriptsize\ttfamily] {ac\_c};
+\draw[wc] (9.6,1.35) |- (10.6,1.1) node[pos=0.75, below, font=\scriptsize\ttfamily] {furnace\_c};
+\fill[ccol] (9.6,1.35) circle (1.4pt);
+\foreach \y in {3.45,1.8,1.1}{
+  \node[font=\tiny] at (10.75,\y) {D};
+  \node[font=\tiny] at (11.85,\y) {Q};
+}
+% outputs
+\draw[w] (12.0,3.45) -- (14.2,3.45) node[right, font=\footnotesize\ttfamily] {temp\_disp};
+\draw[w] (12.0,1.8)  -- (14.2,1.8)  node[right, font=\footnotesize\ttfamily] {ac};
+\draw[w] (12.0,1.1)  -- (14.2,1.1)  node[right, font=\footnotesize\ttfamily] {furnace};
+
+% clk and reset
+\draw[w] (0.2,-0.5) node[left, font=\footnotesize\ttfamily] {clk} -- (11.3,-0.5) -- (11.3,0.2);
+\draw[w] (2.3,-0.5) -- (2.3,0.2);
+\fill (2.3,-0.5) circle (1.4pt);
+\draw[w] (0.2,-1.0) node[left, font=\footnotesize\ttfamily] {reset} -- (11.7,-1.0) -- (11.7,0.2);
+\draw[w] (2.7,-1.0) -- (2.7,0.2);
+\fill (2.7,-1.0) circle (1.4pt);
+
+% stage labels
+\node[font=\scriptsize, rcol, align=center] at (2.3,-1.9) {edge 1:\\ports $\rightarrow$ \texttt{*\_r}};
+\node[font=\scriptsize, ccol!70!black, align=center] at (7.0,-1.9) {between edges:\\\texttt{*\_r} $\rightarrow$ logic $\rightarrow$ \texttt{*\_c}};
+\node[font=\scriptsize, align=center] at (11.3,-1.9) {edge 2:\\\texttt{*\_c} $\rightarrow$ output ports};
+
+\end{tikzpicture}
+\end{document}

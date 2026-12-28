@@ -1,0 +1,70 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,calc,backgrounds}
+\definecolor{rcol}{RGB}{0,120,80}
+\definecolor{ccol}{RGB}{200,90,0}
+\definecolor{bgcol}{RGB}{252,252,249}
+\definecolor{bgline}{RGB}{215,215,205}
+\definecolor{icol}{RGB}{40,80,170}
+\begin{document}
+\begin{tikzpicture}[
+  show background rectangle, inner frame sep=10pt,
+  background rectangle/.style={fill=bgcol, draw=bgline, rounded corners=6pt},
+  font=\small,
+  edgelab/.style={font=\scriptsize, fill=bgcol, inner sep=1.5pt},
+]
+\def\X#1{4+0.36*((#1)-10)}   % t=10 ns -> x=4 ; t=42 -> x=15.5
+\def\H{0.45}
+\node[anchor=west, font=\small\bfseries] at (0,0.6) {Latency: wherever the input changes, the output appears at the 2nd rising edge};
+
+% row labels
+\node[anchor=east, font=\footnotesize\ttfamily] at (3.7,-0.4) {clk};
+\foreach \y/\t in {-1.5/16, -2.7/20, -3.9/24}
+  \node[anchor=east, font=\footnotesize, align=right] at (3.7,\y+0.1) {input changes\\at \t\ ns};
+\node[anchor=east, font=\footnotesize, align=right] at (3.7,-5.0) {output\\(\texttt{furnace})};
+
+% edge markers
+\draw[gray!75!black, thick, dashed] ({\X{15}},-0.6) -- ({\X{15}},-6.1);
+\node[edgelab, text=gray!75!black] at ({\X{15}},-5.75) {(15 ns)};
+\draw[rcol, thick, dashed] ({\X{25}},-0.6) -- ({\X{25}},-6.1);
+\node[edgelab, text=rcol] at ({\X{25}},-5.75) {edge 1 (25 ns)};
+\draw[ccol!80!black, thick, dashed] ({\X{35}},-0.6) -- ({\X{35}},-6.1);
+\node[edgelab, text=ccol!80!black] at ({\X{35}},-5.75) {edge 2 (35 ns)};
+
+% clock: low 10-15, high 15-20, low 20-25, ...
+\draw[thick] ({\X{10}},-0.6) \foreach \t in {10,20,30}{ -- ({\X{\t+5}},-0.6) -- ({\X{\t+5}},-0.6+\H) -- ({\X{\t+10}},-0.6+\H) -- ({\X{\t+10}},-0.6) } -- ({\X{42}},-0.6);
+\foreach \t in {15,25,35}
+  \draw[thick, -{Stealth[length=2.4mm, width=2.2mm]}] ({\X{\t}},-0.6) -- ({\X{\t}},-0.32);
+
+% three scenarios
+\foreach \y/\t/\ns in {-1.5/16/19, -2.7/20/15, -3.9/24/11}{
+  % input step
+  \draw[thick, icol] ({\X{10}},\y) -- ({\X{\t}},\y) -- ({\X{\t}},\y+\H) -- ({\X{42}},\y+\H);
+  % wait for edge 1 (variable)
+  \draw[thick, rcol, {Bar[width=2mm]}-{Stealth[length=2mm]}] ({\X{\t}},\y-0.25) -- ({\X{25}},\y-0.25);
+  % edge 1 -> edge 2 (fixed)
+  \draw[thick, ccol, -{Stealth[length=2mm]}] ({\X{25}},\y-0.25) -- ({\X{35}},\y-0.25);
+  \node[font=\footnotesize, anchor=west] at ({\X{36.2}},\y-0.25) {= \ns\ ns};
+}
+\node[font=\tiny, text=rcol, fill=bgcol, inner sep=1pt] at ({\X{20.5}},-1.98) {wait for edge 1};
+\node[font=\tiny, text=ccol!80!black, fill=bgcol, inner sep=1pt] at ({\X{30}},-1.98) {edge 1 $\rightarrow$ edge 2};
+
+% output: same for all three
+\draw[thick] ({\X{10}},-5.0) -- ({\X{35}},-5.0) -- ({\X{35}},-5.0+\H) -- ({\X{42}},-5.0+\H);
+
+% legend / takeaway
+\node[anchor=west, font=\scriptsize, align=left] at (0,-6.75)
+  {\textcolor{rcol}{\rule[0.5ex]{6mm}{1pt}} variable part: from the input change to edge 1 (input FF), between 0 and 1 period\qquad
+   \textcolor{ccol}{\rule[0.5ex]{6mm}{1pt}} fixed part: edge 1 $\rightarrow$ edge 2 (output FF), always 1 period};
+\node[anchor=west, font=\scriptsize\bfseries] at (0,-7.25)
+  {In ns the delay varies (11 to 19 ns); in clock edges it is always 2 $\rightarrow$ latency = 2 cycles.};
+
+% time axis
+\draw[-{Stealth}] ({\X{10}},-6.1) -- ({\X{43}},-6.1) node[right, font=\scriptsize] {t (ns)};
+\foreach \t in {10,15,...,40}
+  \draw ({\X{\t}},-6.05) -- ({\X{\t}},-6.15);
+\foreach \t in {10,20,30,40}
+  \node[below, font=\tiny] at ({\X{\t}},-6.15) {\t};
+\end{tikzpicture}
+\end{document}

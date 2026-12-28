@@ -96,15 +96,24 @@
   \node[anchor=east, font=\footnotesize\ttfamily] at (2.9,\y+0.2) {\n};
 
 % vertical edge markers
+% edge markers: same weight as the waveforms, extended down to the time axis
+\tikzset{edgelab/.style={font=\scriptsize, fill=bgcol, inner sep=1.5pt}}
 \foreach \t in {5,15}{
-  \draw[gray!60, dashed] ({\X{\t}},-0.6) -- ({\X{\t}},-5.0);
+  \draw[gray!75!black, thick, dashed] ({\X{\t}},-0.6) -- ({\X{\t}},-6.3);
+  \node[edgelab, text=gray!75!black] at ({\X{\t}},-5.2) {(\t~ns)};
 }
-\node[gray, font=\tiny, align=center] at ({\X{10}},-5.35) {edges ignored\\(reset = 1)};
-\draw[rcol, thick, dashed] ({\X{25}},-0.6) -- ({\X{25}},-5.0) node[below, font=\scriptsize] {edge 1 (25 ns)};
-\draw[ccol!80!black, thick, dashed] ({\X{35}},-0.6) -- ({\X{35}},-5.0) node[below, font=\scriptsize, black] {edge 2 (35 ns)};
+\node[text=gray!75!black, font=\tiny, align=center, fill=bgcol, inner sep=1pt] at ({\X{10}},-5.75) {edges ignored\\(reset = 1)};
+\draw[rcol, thick, dashed] ({\X{25}},-0.6) -- ({\X{25}},-6.3);
+\node[edgelab, text=rcol] at ({\X{25}},-5.2) {edge 1 (25 ns)};
+\draw[ccol!80!black, thick, dashed] ({\X{35}},-0.6) -- ({\X{35}},-6.3);
+\node[edgelab, text=ccol!80!black] at ({\X{35}},-5.2) {edge 2 (35 ns)};
 
 % clk
 \draw[thick] ({\X{0}},-0.6) \foreach \t in {0,10,20,30}{ -- ({\X{\t+5}},-0.6) -- ({\X{\t+5}},-0.6+\H) -- ({\X{\t+10}},-0.6+\H) -- ({\X{\t+10}},-0.6) } -- ({\X{42}},-0.6);
+% rising-edge arrows on the clock
+\foreach \t in {5,15,25,35}{
+  \draw[thick, -{Stealth[length=2.4mm, width=2.2mm]}] ({\X{\t}},-0.6) -- ({\X{\t}},-0.32);
+}
 % reset
 \draw[thick] ({\X{0}},-1.4+\H) -- ({\X{20}},-1.4+\H) -- ({\X{20}},-1.4) -- ({\X{42}},-1.4);
 % sw_heat port
@@ -119,8 +128,8 @@
 % annotations
 \draw[-{Stealth}, gray] ({\X{30.5}},-3.5) -- ({\X{26.6}},-3.6);
 \node[font=\tiny, gray, anchor=west] at ({\X{30.5}},-3.5) {logic settles};
-\draw[{Stealth}-{Stealth}, thick] ({\X{20}},-5.75) -- ({\X{35}},-5.75);
-\node[font=\scriptsize, fill=white, inner sep=1pt] at ({\X{27.5}},-5.75) {latency = 2 rising edges};
+\draw[{Stealth}-{Stealth}, thick] ({\X{20}},-5.85) -- ({\X{35}},-5.85);
+\node[font=\scriptsize, fill=bgcol, inner sep=1pt] at ({\X{27.5}},-5.6) {latency = 2 rising edges};
 
 % assert markers
 \foreach \t/\lab in {16/test 0.1, 26/test 0.2, 36/test 0.2}{

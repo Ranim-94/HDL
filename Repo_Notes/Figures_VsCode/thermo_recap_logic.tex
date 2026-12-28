@@ -1,0 +1,78 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,backgrounds}
+\definecolor{rcol}{RGB}{0,120,80}
+\definecolor{ccol}{RGB}{200,90,0}
+\definecolor{ffcol}{RGB}{225,235,250}
+\definecolor{lgcol}{RGB}{255,245,225}
+\definecolor{bgcol}{RGB}{252,252,249}
+\definecolor{bgline}{RGB}{215,215,205}
+\definecolor{incol}{RGB}{235,245,238}
+\newcommand{\sig}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\one}{\texttt{\textquotesingle 1\textquotesingle}}
+\newcommand{\zero}{\texttt{\textquotesingle 0\textquotesingle}}
+\begin{document}
+\begin{tikzpicture}[
+  show background rectangle, inner frame sep=10pt,
+  background rectangle/.style={fill=bgcol, draw=bgline, rounded corners=6pt},
+  font=\small,
+  w/.style={-{Stealth[length=2mm]}, thick},
+  inbox/.style={draw, thick, rounded corners=3pt, fill=incol, minimum height=0.8cm, align=center, inner sep=4pt},
+  dec/.style={draw, thick, diamond, aspect=2.2, fill=ffcol, inner sep=1pt, align=center},
+  asg/.style={draw, thick, fill=lgcol, minimum height=0.8cm, inner sep=5pt, align=center},
+  andg/.style={draw, thick, fill=ffcol, circle, minimum size=0.95cm, font=\footnotesize\bfseries},
+  outp/.style={draw, thick, fill=white, rounded corners=8pt, minimum height=0.8cm, inner sep=5pt, align=center},
+  title/.style={font=\normalsize\bfseries, anchor=west},
+  note/.style={font=\scriptsize, text=black!65, align=left, anchor=west},
+]
+% ================= DISPLAY =================
+\node[title] at (-0.3,1.9) {\sig{DISPLAY} process: a multiplexer};
+\node[inbox] (sel) at (0.9,0) {\sig{select_disp}};
+\node[dec, right=1.1cm of sel] (dsel) {\sig{= 1 ?}};
+\node[asg] (a1) at ($(dsel)+(4.4,0.85)$) {\sig{temp_disp <= temp_current}};
+\node[asg] (a0) at ($(dsel)+(4.4,-0.85)$) {\sig{temp_disp <= temp_desired}};
+\node[outp] (od) at ($(dsel)+(9.6,0)$) {output\\\sig{temp_disp}};
+\draw[w] (sel) -- (dsel);
+\draw[w] (dsel.north) |- node[pos=0.25, left, font=\scriptsize] {yes (1)} (a1.west);
+\draw[w] (dsel.south) |- node[pos=0.25, left, font=\scriptsize] {no (0)} (a0.west);
+\draw[w] (a1.east) -| ($(od.west)+(-0.5,0)$) -- (od.west);
+\draw[thick] (a0.east) -| ($(od.west)+(-0.5,0)$);
+
+% separator
+\draw[bgline, thick] (-0.5,-1.8) -- (15.2,-1.8);
+
+% ================= TEMPRATURE =================
+\begin{scope}[yshift=-3.1cm]
+\node[title] at (-0.3,0.5) {\sig{TEMPRATURE} process: AC and furnace};
+% AC row
+\node[inbox, text width=4.9cm] (swc) at (2.2,-0.55) {switch\\\sig{sw_cool = }\one};
+\node[inbox, text width=4.9cm] (hot) at (2.2,-1.85) {compare temp (too hot)\\\sig{temp_current > temp_desired}};
+\node[andg] (and1) at (6.6,-1.2) {AND};
+\node[asg] (ac1) at (9.3,-1.2) {\sig{ac <= }\one};
+\node[outp] (oac) at (13.9,-1.2) {output\\\sig{ac}};
+\draw[w] (swc.east) -- (and1);
+\draw[w] (hot.east) -- (and1);
+\draw[w] (and1) -- (ac1);
+\draw[w, rcol] (ac1) -- node[above, font=\scriptsize, text=rcol] {AC ON} (oac);
+
+% Furnace row
+\node[inbox, text width=4.9cm] (swh) at (2.2,-3.95) {switch\\\sig{sw_heat = }\one};
+\node[inbox, text width=4.9cm] (cold) at (2.2,-5.25) {compare temp (too cold)\\\sig{temp_current < temp_desired}};
+\node[andg] (and2) at (6.6,-4.6) {AND};
+\node[asg] (fu1) at (9.3,-4.6) {\sig{furnace <= }\one};
+\node[outp] (ofu) at (13.9,-4.6) {output\\\sig{furnace}};
+\draw[w] (swh.east) -- (and2);
+\draw[w] (cold.east) -- (and2);
+\draw[w] (and2) -- (fu1);
+\draw[w, ccol] (fu1) -- node[above, font=\scriptsize, text=ccol] {furnace ON} (ofu);
+
+% default values
+\node[draw, dashed, thick, rounded corners=3pt, fill=white, align=left, font=\scriptsize, inner sep=5pt] (def) at (9.3,-2.9)
+  {otherwise: default values (top of the process)\\\sig{ac <= }\zero\texttt{;~~}\sig{furnace <= }\zero\texttt{;}};
+\draw[-{Stealth[length=1.8mm]}, dashed, black!60] (def.north) -- (ac1.south);
+\draw[-{Stealth[length=1.8mm]}, dashed, black!60] (def.south) -- (fu1.south |- def.south) -- (fu1.north);
+\node[note] at (-0.3,-6.45) {Equal temperatures: \sig{>} and \sig{<} are both false, so \sig{ac} and \sig{furnace} stay at their default \zero{} (no extra \sig{if} needed).};
+\end{scope}
+\end{tikzpicture}
+\end{document}

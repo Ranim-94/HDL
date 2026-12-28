@@ -7,6 +7,8 @@
 - [Thermostat part 3: Adding registers](#thermostat-part-3-adding-registers)
   - [Table of Contents](#table-of-contents)
   - [1. Recap: what part 3 asks](#1-recap-what-part-3-asks)
+    - [General Recap](#general-recap)
+    - [Sequential Part: registers layer](#sequential-part-registers-layer)
   - [2. Changes to the source file (`thermostat_src.vhd`)](#2-changes-to-the-source-file-thermostat_srcvhd)
     - [2.1 New ports: `clk` and `reset`](#21-new-ports-clk-and-reset)
     - [2.2 Internal signals: `*_r` and `*_c`](#22-internal-signals-_r-and-_c)
@@ -20,13 +22,37 @@
     - [3.2 Procedure `wait_2_clk`](#32-procedure-wait_2_clk)
     - [3.3 Testing the flip-flops](#33-testing-the-flip-flops)
     - [3.4 Combinational tests from part 2](#34-combinational-tests-from-part-2)
+  - [More about Latency](#more-about-latency)
+    - [What question latency answers](#what-question-latency-answers)
+    - [Why the arrow in Figure 3 starts at 20 ns, not 25 ns](#why-the-arrow-in-figure-3-starts-at-20-ns-not-25-ns)
+    - [`furnace_c` in simulation: delta cycles](#furnace_c-in-simulation-delta-cycles)
+    - [`furnace_c` in hardware: propagation delay and critical path](#furnace_c-in-hardware-propagation-delay-and-critical-path)
+    - [Latency vs throughput](#latency-vs-throughput)
+    - [Key points on latency](#key-points-on-latency)
   - [4. Summary](#4-summary)
   - [Skeleton of this .md](#skeleton-of-this-md)
   - [TODO by Me](#todo-by-me)
 
 ## 1. Recap: what part 3 asks
 
+### General Recap
+
+1st let's do a general recap of the thermo lab system: [Figure 1](#fig1) shows the logic of the 2 processes from parts 1 and 2.
+
+<div id="fig1">
+<img src="Figures_VsCode/thermo_recap_logic.svg"
+alt="Thermostat logic recap: DISPLAY and TEMPRATURE processes" width="800">
+<p><strong>Figure 1:</strong> Recap of the thermostat logic: the DISPLAY process is a multiplexer driven by select_disp (top); in the TEMPRATURE process, each output turns ON only when its switch AND its temperature comparison are true, otherwise it keeps its default value '0' (bottom)</p>
+</div>
+
+- **`DISPLAY`:** `select_disp = '1'` → show `temp_current`; `select_disp = '0'` → show `temp_desired`.
+- **`TEMPRATURE`, AC:** `sw_cool = '1'` **and** `temp_current > temp_desired` (too hot) → `ac <= '1'`.
+- **`TEMPRATURE`, furnace:** `sw_heat = '1'` **and** `temp_current < temp_desired` (too cold) → `furnace <= '1'`.
+- In every other case, the default values at the top of the process keep `ac` and `furnace` at `'0'`.
+
 In part 2, the thermostat was a **purely combinational** system: the outputs (`temp_disp`, `ac`, `furnace`) followed the inputs immediately.
+
+### Sequential Part: registers layer
 
 In part 3, we **add registers (D flip-flops)** on both sides of that logic, as shown in Figure 7 of `Thermostat_Lab.md`:
 
@@ -40,10 +66,24 @@ The author's steps:
 2. register the outputs
 3. modify the test bench to validate the behaviour of the flip-flops
 
+The new system, that is with the FF layer, is shown in [Figure 2](#fig2).
+
+<div id="fig2">
+<img src="Figures_VsCode/thermo_part3_block.svg"
+alt="Registered thermostat: block diagram" width="800">
+<p><strong>Figure 2:</strong> Registered thermostat: the input ports go through INPUT_REG (17 D-FF) to the *_r signals, the unchanged combinational logic produces the *_c signals, and OUTPUT_REG (9 D-FF) drives the output ports. clk and reset go to both register layers.</p>
+</div>
+
 > [!IMPORTANT]
 > The combinational logic itself (`DISPLAY` and `TEMPRATURE`) is **not changed**. We only add a register layer before and after it. This is the same pattern as the 2nd Johnson counter implementation in the report (combinational process + clocked process), applied on both sides.
 
 ## 2. Changes to the source file (`thermostat_src.vhd`)
+
+We start by the changes in `src` file. The changes can be divide into 3 parts:
+
+1. input/output and signal
+2. FF for the **input layer**, handled by `INPUT_REG` process
+3. FF for the **output layer**, handled by `OUTPUT_REG` process
 
 ### 2.1 New ports: `clk` and `reset`
 
@@ -159,12 +199,12 @@ This is **9 flip-flops** (7 + 1 + 1), and it is the same idea as `JCNTR <= NEXT_
 
 ### 2.6 Sketch: end-to-end system and timing
 
-[Figure 1](#fig1) shows the complete registered system (top) and the timing of tests 0.1 and 0.2 of the test bench (bottom).
+[Figure 3](#fig3) shows the complete registered system (top) and the timing of tests 0.1 and 0.2 of the test bench (bottom).
 
-<div id="fig1">
+<div id="fig3">
 <img src="Figures_VsCode/thermo_part3_registers.svg"
 alt="Registered thermostat: block diagram and timing" width="850">
-<p><strong>Figure 1:</strong> Registered thermostat: data flow through INPUT_REG, the combinational logic and OUTPUT_REG (top), and timing after reset is released (bottom)</p>
+<p><strong>Figure 3:</strong> Registered thermostat: data flow through INPUT_REG, the combinational logic and OUTPUT_REG (top), and timing after reset is released (bottom)</p>
 </div>
 
 How to read the timing part:
@@ -294,7 +334,7 @@ assert furnace = '1' and ac = '0' and temp_disp = "1111111"
   report "1) failed: after 2 edges furnace must be ON, display = desired" severity error;
 ```
 
-These are exactly the 2 asserts of the timing part of [Figure 1](#fig1).
+These are exactly the 2 asserts of the timing part of [Figure 3](#fig3).
 
 **Asynchronous reset test at the end (test 3)**
 
@@ -323,6 +363,107 @@ assert ac = '0' and furnace = '0' and temp_disp = "0000000"
 Tests 1 (display) and 2.1 → 2.4 (AC / furnace) are the same as in part 2. The only change: `wait for 10 ns` → `wait_2_clk`.
 
 The test bench ends with a single `wait;`: `STIM` has no sensitivity list, so without it the process would loop back to the top and run all tests again. `wait;` suspends it forever → `STIM` runs exactly once.
+
+## More about Latency
+
+Before finishing the report, let's explain more the latency idea.
+
+### What question latency answers
+
+> **Latency answers:** "once a new input is present, how many **rising edges** until the output shows the result?"
+
+It is counted in **clock edges (cycles)**, not in nanoseconds:
+
+> **Rule:** latency (in cycles) = number of flip-flop stages between input and output → here 2 (`INPUT_REG` + `OUTPUT_REG`).
+
+[Figure 4](#fig4) shows why nanoseconds are not a good unit: the same design, with the input changing at 3 different moments.
+
+<div id="fig4">
+<img src="Figures_VsCode/thermo_latency.svg"
+alt="Latency: three input change times, same output edge" width="850">
+<p><strong>Figure 4:</strong> Latency of the registered thermostat. Wherever the input changes inside the period, the result appears at the 2nd rising edge: a variable wait for edge 1 (green), then a fixed edge 1 → edge 2 step (orange).</p>
+</div>
+
+| input changes at | edge 1 (input FF) | edge 2 (output FF) | delay in ns |
+|---|---|---|---|
+| 16 ns (just after an edge) | 25 ns | 35 ns | 19 ns ≈ 2 periods |
+| 20 ns (our test 0.2) | 25 ns | 35 ns | 15 ns |
+| 24 ns (just before an edge) | 25 ns | 35 ns | 11 ns ≈ 1 period |
+
+- The delay has 2 parts:
+  - **variable**: from the input change to edge 1 (between 0 and 1 period), depends on *when* the input arrives
+  - **fixed**: edge 1 → edge 2, always exactly 1 period
+- In ns the delay varies (between 1 and 2 periods); in edges it is **always 2**. That's why designers say "latency = 2 cycles", never "latency = 15 ns".
+
+> In DSP terms: each register layer is a $z^{-1}$.
+> $x_r[n] = x[n-1]$ (input FF), then $\text{furnace}[n] = f\big(x_r[n-1]\big) = f\big(x[n-2]\big)$ (output FF).
+> The thermostat is the Part 2 function $f$ followed by a delay of $z^{-2}$.
+
+### Why the arrow in Figure 3 starts at 20 ns, not 25 ns
+
+In test 0.2 the input is "new" for the system at **20 ns**: before that, `reset = '1'` was hiding it. From 20 ns, the result needs the edge at 25 ns **and** the edge at 35 ns, so the arrow starts at 20 ns and spans **2 rising edges**.
+
+An arrow from 25 ns to 35 ns would only show the output FF step (1 period) and suggest a latency of 1 cycle. It would hide the first stage: at 25 ns, `INPUT_REG` has *already* captured the input, and that capture is the first of the 2 edges.
+
+### `furnace_c` in simulation: delta cycles
+
+In simulation, `furnace_c` changes **instantly**: at 25 ns exactly, in zero simulated time. The 1 ns gap drawn in [Figure 3](#fig3) is only there so the eye can see that it happens *after* the edge.
+
+What happens inside the simulator at t = 25 ns, delta cycle by delta cycle:
+
+| step (t = 25 ns) | what happens |
+|---|---|
+| δ0 | `clk` goes 0 → 1. `INPUT_REG` and `OUTPUT_REG` wake up (`clk` is in their sensitivity list). Both read the **current** values: `sw_heat = '1'` and `furnace_c = '0'`. They schedule `sw_heat_r <= '1'` and `furnace <= '0'`. |
+| δ1 | `sw_heat_r` (and the other `*_r`) take their new values; `furnace` stays `'0'`. `TEMPRATURE` wakes up (`sw_heat_r` is in its sensitivity list) and schedules `furnace_c <= '1'`. |
+| δ2 | `furnace_c` becomes `'1'`. `OUTPUT_REG` does **not** wake up: it is only sensitive to `clk` and `reset`, and `clk` has no new event. The value waits for the next rising edge (35 ns). |
+
+- All 3 steps happen at **25.000 ns**: in the Vivado waveform, `sw_heat_r` and `furnace_c` both change exactly at 25 ns.
+- This is how the simulator implements the rule "at an edge, every FF reads the value from **before** the edge": both register processes read their inputs at δ0, before any `<=` takes effect.
+- That's also why the output FF can't "catch" `furnace_c` at 25 ns: when `OUTPUT_REG` read it (δ0), it was still `'0'`.
+
+### `furnace_c` in hardware: propagation delay and critical path
+
+On real hardware nothing is instant. After edge 1:
+
+1. the input FF needs a little time to update its Q output: $t_{clk \to Q}$
+2. the comparator and the logic need time to compute `furnace_c`: $t_{logic}$ (propagation delay)
+3. the output FF needs `furnace_c` to be stable a little time **before** edge 2: $t_{setup}$
+
+So the design only works if everything fits in one clock period:
+
+$$t_{clk \to Q} + t_{logic} + t_{setup} \le T_{clk}$$
+
+- The slowest register-to-register path is the **critical path** (see the RTL chapter of the report). Here it is likely the 7-bit comparator path `temp_*_r` → `furnace_c` / `ac_c`.
+- It sets the maximum clock frequency: $f_{max} = 1 / (t_{clk \to Q} + t_{logic,max} + t_{setup})$.
+- If $t_{logic}$ is too long, `OUTPUT_REG` captures `furnace_c` **before it is ready**: the output is wrong, even though the behavioural simulation passed.
+- Behavioural simulation (what we run) has no delays, so it cannot see this. Vivado checks it after synthesis/implementation in the **timing report**: a positive WNS (Worst Negative Slack) means every path fits in the period.
+
+> [!NOTE]
+> The registers are what make this check possible: they cut the design into short, well-defined register-to-register paths, each of which must fit in one period.
+
+### Latency vs throughput
+
+Latency is the delay for **one** result. It does not mean the system is busy for 2 cycles:
+
+- at every rising edge, `INPUT_REG` can capture a **new** input while `OUTPUT_REG` outputs the result of the **previous** one
+- so 2 values are "in flight" at the same time, and the system still delivers **1 new result per cycle** (throughput)
+
+This is the idea of **pipelining**: adding register layers increases latency, but it shortens the combinational paths between registers, so the clock can be faster.
+
+| | more register layers | fewer register layers |
+|---|---|---|
+| latency (cycles) | higher | lower |
+| logic between registers | shorter | longer |
+| max clock frequency | higher | lower |
+| throughput | 1 result / cycle | 1 result / cycle |
+
+### Key points on latency
+
+- Latency is counted in **rising edges**: number of FF stages on the path → **2** for our thermostat.
+- In ns, the delay depends on when the input arrives: between 1 and 2 periods here.
+- In simulation, combinational signals like `furnace_c` change in **zero time** (delta cycles); the register processes read their inputs before any update, which is why the result waits for the next edge.
+- In hardware, `furnace_c` needs real time to settle; it must be ready (setup time) before the next edge → critical path and $f_{max}$.
+- Latency ≠ throughput: a new input can enter at every edge.
 
 ## 4. Summary
 
