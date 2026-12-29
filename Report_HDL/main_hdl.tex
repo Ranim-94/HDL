@@ -53,7 +53,22 @@
 \input{content/intro_hdl}
 \input{content/seq_conc_vhdl}
 \input{content/rtl}
+\input{content/types}
 
+
+
+%******** Bibliography **********
+
+% compile with: pdflatex -> bibtex -> pdflatex -> pdflatex
+
+\cleardoublepage
+\phantomsection % correct hyperlink from the table of contents
+\addcontentsline{toc}{chapter}{Bibliography}
+\lhead{Bibliography}
+\rhead{}
+
+\bibliographystyle{ieeetr} % numbered by order of citation
+\bibliography{literature/references}
 
 
 \end{document}

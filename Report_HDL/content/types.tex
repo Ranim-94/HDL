@@ -1,0 +1,736 @@
+
+
+\chapter{VHDL Types}
+
+\subsection{Introduction}
+
+Till now in chapters before, and thermo lab (part 1 $\rightarrow$ part 3), we use data with type as bits.\\
+
+Now we move to other types, which enable us to model real hardware, and mainly we see \textit{standard vector} and \textit{standard logic}.
+
+
+\section{My Notes}
+\label{sec:types_my_notes}
+
+\underline{Notes while listening to section 4, video 19:}
+
+\subsection{Multivalue}
+
+\begin{itemize}
+
+\item strings are used in testbench only
+
+\item Bit and bit vector are not very good with hardware representation
+
+	\begin{itemize}
+	\item \textit{I didn't understand why exactly, or what are the reasons behind this, the author didn't really dive into it}
+	
+	\item IEEE develop a standard 1164 used by FPGA vendors and engineers
+	\end{itemize}
+
+
+\item Idea of multivalued logic: better represent and model what happen in real hardware
+
+	\begin{itemize}
+	\item see figure with title \textit{multi valued logic}
+	
+	\item : idea of states we are going to represent: ? for signal which isn't assigned yet, L and H: pull down and pull up resistor,...
+	\end{itemize}
+
+\end{itemize}
+
+\subsubsection{IEEE-1164}
+
+\begin{itemize}
+
+\item The IEEE adds some new logic which were not defined in the \verb|VHDL| standard 
+
+
+\item to use these new logic types, we need to use libraries and declare some package
+
+
+\item Rules: declaration of libraries and packages before desing units
+
+	\begin{itemize}
+	\item The only desing unit we have seen is the \verb|entity|
+	\end{itemize}
+
+
+\item \verb|std_ulogic|: 3 will be used in RTL modeling: 0,1 and Z
+
+
+All of the rest (including the 3 above) used in simulation and testbench
+
+\end{itemize}
+
+
+\underline{Logic: ulogic and logic}
+
+\begin{itemize}
+
+\item ulogic: stands for unresolved logic
+
+	\begin{itemize}
+	\item compiler gives an error if a signal (as \verb|Q|) is assigned from 2 drivers using conccurrent statements
+	\end{itemize}
+
+\item Logic: let us model the real world problem of having a signal having multiple driver inside a conccurrent statements
+
+	\begin{itemize}
+	\item Usefull to do that if we have scenrios like tri-state circuit
+	
+	\item \uti{tri-state:} \todo{tri-state}
+	
+	\textit{To review this concept later, and maybe search for some application use case}
+	
+	\end{itemize}
+
+\item If we want to know the value of the signal, we use what is called \textit{a resolution function}
+
+\end{itemize}
+
+
+\newpage
+\section{VHDL Types Overview}
+\label{sec:types_overview}
+
+So far we used \verb|bit| and \verb|bit_vector| (\ref{sub:bit_vectors}), then integers and booleans (\ref{sub:data_types_2}). \verb|VHDL| groups its types in classes \cite[p.~154--155]{pedroni2020circuit}, shown in \autoref{fig:types:type_classes}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth,frame]{Figures/types/type_classes}
+\caption{Classes of types in VHDL}
+\label{fig:types:type_classes}
+\end{figure}
+
+\begin{itemize}
+
+\item \textbf{Scalar:} an object holds 1 single value. \verb|real| and \verb|time| are for simulation, we don't build hardware from them
+
+\item \textbf{Composite:} an object holds many elements
+
+	\begin{itemize}
+	\item \textit{array}: all elements have the same type
+	
+	\item \textit{record}: elements can have different types (not shown in the figure)
+	\end{itemize}
+
+\item \textbf{File} and \textbf{access} (pointers): simulation only. There is also a $\mathrm{5}^\mathrm{th}$ class, \textit{protected} types, for simulation too
+
+\end{itemize}
+
+\subsection{Arrays}
+\label{sub:arrays}
+
+An array is a composite type with an index range, as shown in \autoref{fig:types:composite_arrays}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth,frame]{Figures/types/composite_arrays}
+\caption{Array types: \texttt{bit\_vector} and \texttt{string}}
+\label{fig:types:composite_arrays}
+\end{figure}
+
+\begin{itemize}
+
+\item \verb|bit_vector| is an array of \verb|bit|, and \verb|string| is an array of \verb|character|
+
+\item We use strings mainly in testbenches, to print messages
+
+\item \underline{Correction to \autoref{fig:types:composite_arrays}:} \verb|string(0 to 20)| gives an error. The index of a \verb|string| is of type \verb|positive|, so it starts from 1: we write \verb|string(1 to 21)|. The index of a \verb|bit_vector| is \verb|natural|, so it can start from 0
+
+\end{itemize}
+
+\subsection{Type and Subtype}
+\label{sub:type_subtype}
+
+\verb|VHDL| is a strongly typed language: we can't assign a signal to another one of a different type, even if both types hold the same values.\\
+
+A \tbi{subtype} is a type with something added to it: a smaller range, or a resolution function (\ref{sub:resolution}). A subtype and its parent are still the same type, so we can assign one to the other \cite[p.~158]{pedroni2020circuit}, as in \autoref{lst:types:subtype}.
+
+\begin{vhdlbox}[label={lst:types:subtype}]{Type and subtype}
+type    integer   is range -2147483648 to 2147483647;
+subtype natural   is integer range 0 to integer'high;  -- smaller range
+subtype std_logic is resolved std_ulogic;              -- resolution function
+
+signal B  : bit;
+signal UL : std_ulogic;
+signal L  : std_logic;
+
+L <= UL;   -- legal:   std_logic is a subtype of std_ulogic
+B <= UL;   -- illegal: bit and std_ulogic are 2 different types
+\end{vhdlbox}
+
+\newpage
+\section{Multivalued Logic}
+\label{sec:multivalued}
+
+\subsection{Why \texttt{bit} is not Enough}
+\label{sub:why_not_bit}
+
+A \verb|bit| has only 2 values, \verb|'0'| and \verb|'1'|. A real wire can be in other situations, and \verb|bit| has no way to say it \cite[p.~316]{jasinski2016effective}, \cite[p.~81]{lameres2024quick}:
+
+\begin{enumerate}
+
+\item \textbf{Nobody gave the signal a value yet.} A \verb|bit| starts at \verb|'0'|, so a forgotten reset looks like a correct \verb|'0'|
+
+\item \textbf{Nobody drives the wire.} The output is disconnected (high impedance)
+
+\item \textbf{Two outputs drive the same wire} with opposite values. This is a short circuit, and the result is unknown
+
+\item \textbf{The wire is held weakly} by a pull-up or a pull-down resistor
+
+\item \textbf{We don't care about the value}, and we want the synthesis tool to choose the one giving the smallest circuit
+
+\end{enumerate}
+
+The $\mathrm{1}^\mathrm{st}$ point is the most dangerous, because the simulation \tbi{hides the bug}. In \autoref{lst:types:toggle}, we have 2 FFs which toggle at every clock edge. They are the same, except for their type, and we forgot the reset for both.
+
+\begin{vhdlbox}[label={lst:types:toggle}]{Same FF without reset, with \texttt{bit} and with \texttt{std\_logic}}
+signal T_BIT : bit;          -- starts at '0'
+signal T_STD : std_logic;    -- starts at 'U'
+
+process (CLK)
+begin
+  if CLK'event and CLK = '1' then
+    T_BIT <= not T_BIT;
+    T_STD <= not T_STD;
+  end if;
+end process;
+\end{vhdlbox}
+
+The simulation result is shown in \autoref{fig:types:bit_vs_std}.
+
+\begin{figure}[h]
+\centering
+\fbox{%
+\begin{tikzpicture}[jc]
+  % names
+  \node[jclabel,left] at (0,2.75) {CLK};
+  \node[jclabel,left] at (0,1.55) {T\_BIT};
+  \node[jclabel,left] at (0,0.35) {T\_STD};
+  % rising edges
+  \foreach \x in {1,3,5,7} \draw[gray,dashed,line width=0.4pt] (\x,-0.1) -- (\x,3.2);
+  % clock
+  \draw[jcwire] (0,2.5) -- (1,2.5) -- (1,3) -- (2,3) -- (2,2.5) -- (3,2.5) -- (3,3) -- (4,3)
+     -- (4,2.5) -- (5,2.5) -- (5,3) -- (6,3) -- (6,2.5) -- (7,2.5) -- (7,3) -- (8,3) -- (8,2.5) -- (8.6,2.5);
+  % bit
+  \draw[jcwire] (0,1.3) -- (1,1.3) -- (1,1.8) -- (3,1.8) -- (3,1.3) -- (5,1.3) -- (5,1.8)
+     -- (7,1.8) -- (7,1.3) -- (8.6,1.3);
+  % std_logic: always 'U'
+  \draw[draw=red!70!black, fill=red!8] (0,0.1) rectangle (8.6,0.6);
+  \foreach \x in {0.5,2,4,6,7.8} \node[text=red!70!black, font=\footnotesize\ttfamily] at (\x,0.35) {'U'};
+  % comments
+  \node[anchor=west, font=\footnotesize, text width=3.2cm] at (8.9,1.55) {looks correct,\\the bug is hidden};
+  \node[anchor=west, font=\footnotesize, text width=3.2cm] at (8.9,0.35) {not \texttt{'U'} = \texttt{'U'},\\the bug is visible};
+\end{tikzpicture}%
+}
+\caption{Simulation of the FF without reset: \texttt{bit} vs. \texttt{std\_logic}}
+\label{fig:types:bit_vs_std}
+\end{figure}
+
+\begin{itemize}
+
+\item With \verb|bit|, everything looks fine, but only because the simulator chose \verb|'0'| for us. An FPGA can load a starting value when it is configured, but in an ASIC the FF starts at an unknown value
+
+\item With \verb|std_logic|, the signal stays at \verb|'U'| (uninitialized), and we see directly that the reset is missing
+
+\end{itemize}
+
+
+\subsection{The 9 Values}
+\label{sub:nine_values}
+
+The solution is to give the signal more values, each one representing a real situation. This is called \tbi{multivalued logic}, shown in \autoref{fig:types:multi_valued_logic}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth,frame]{Figures/types/multi_valued_logic}
+\caption{Multivalued logic: each value and its circuit}
+\label{fig:types:multi_valued_logic}
+\end{figure}
+
+\autoref{tab:types:nine_values} explains every value \cite[p.~81]{lameres2024quick}, \cite[p.~317]{jasinski2016effective}.
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|c|l|>{\raggedright\arraybackslash}p{0.395\textwidth}|l|}
+\hline
+\textbf{Value} & \textbf{Name} & \textbf{Situation in the circuit} & \textbf{Used in} \\
+\hline
+\verb|'0'| & Forcing 0 & An output drives the wire to ground & RTL \\
+\hline
+\verb|'1'| & Forcing 1 & An output drives the wire to the supply & RTL \\
+\hline
+\verb|'Z'| & High impedance & The output is disconnected from the wire & RTL (tri-state) \\
+\hline
+\verb|'-'| & Don't care & We let the synthesis tool choose & RTL (optimization) \\
+\hline
+\verb|'U'| & Uninitialized & No value assigned yet. It is the default starting value & Simulation \\
+\hline
+\verb|'X'| & Forcing unknown & 2 outputs drive opposite values & Simulation \\
+\hline
+\verb|'L'| & Weak 0 & Pull-down resistor & Simulation \\
+\hline
+\verb|'H'| & Weak 1 & Pull-up resistor & Simulation \\
+\hline
+\verb|'W'| & Weak unknown & Pull-up and pull-down on the same wire & Simulation \\
+\hline
+\end{tabular}
+\caption{The 9 values of \texttt{std\_ulogic} and \texttt{std\_logic}}
+\label{tab:types:nine_values}
+\end{table}
+
+\begin{itemize}
+
+\item \tbi{Forcing} means that a transistor drives the wire. \tbi{Weak} means that only a resistor holds it, so any forcing value wins over it
+
+\item In RTL we write \verb|'0'|, \verb|'1'| and \verb|'Z'|, and sometimes \verb|'-'| \cite[p.~163]{pedroni2020circuit}
+
+\item In simulation and testbenches we can meet all 9 values
+
+\end{itemize}
+
+
+\newpage
+\section{IEEE-1164 Standard}
+\label{sec:ieee1164}
+
+The 9 values were not part of the original \verb|VHDL| standard (IEEE-1076). Without a common definition, every vendor could create its own logic type, and strong typing (\ref{sub:type_subtype}) makes it hard to connect their models together. IEEE solved this with the 1164 standard, which defines the 4 types shown in \autoref{fig:types:ieee_1164} \cite[p.~81]{lameres2024quick}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.58\textwidth,frame]{Figures/types/ieee_1164}
+\caption{Types defined by IEEE-1164}
+\label{fig:types:ieee_1164}
+\end{figure}
+
+Since \verb|VHDL|-2008, this package is part of the \verb|VHDL| standard itself, but we still have to declare it in our code.
+
+\subsection{Library and Package}
+\label{sub:library}
+
+To use these types, we declare the library and the package, as shown in \autoref{fig:types:library_declaration}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\textwidth,frame]{Figures/types/library_declaration}
+\caption{Library and package declaration}
+\label{fig:types:library_declaration}
+\end{figure}
+
+\begin{itemize}
+
+\item \verb|library IEEE;| makes the library visible
+
+\item \verb|use IEEE.STD_LOGIC_1164.ALL;| makes everything inside the package visible
+
+\item We put these 2 lines before each \tbi{primary design unit}, such as \verb|entity| and \verb|package|. The \verb|architecture| is also a design unit, but a secondary one: it sees what its \verb|entity| declared
+
+\item If we have 2 entities in the same file, we need to repeat the 2 lines, as in \autoref{lst:types:library}
+
+\end{itemize}
+
+\begin{vhdlbox}[label={lst:types:library}]{The declaration is valid for 1 entity only}
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity E1 is                       -- OK
+  port (A : in std_logic);
+end entity;
+
+entity E2 is                       -- error: std_logic is not declared,
+  port (A : in std_logic);         -- we must repeat library and use
+end entity;
+\end{vhdlbox}
+
+
+\subsection{Definition of the Types}
+
+Inside the package, \verb|std_ulogic| is simply an enumeration of the 9 values (\autoref{fig:types:std_ulogic_values}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\textwidth,frame]{Figures/types/std_ulogic_values}
+\caption{Definition of \texttt{std\_ulogic} in the package}
+\label{fig:types:std_ulogic_values}
+\end{figure}
+
+A signal without an initial value takes the $\mathrm{1}^\mathrm{st}$ value of its enumeration. The list starts with \verb|'U'|, and this is why \verb|T_STD| stayed at \verb|'U'| in \autoref{fig:types:bit_vs_std}.\\
+
+The 3 other types are built from \verb|std_ulogic| (\autoref{lst:types:ieee_types}).
+
+\begin{vhdlbox}[label={lst:types:ieee_types}]{The 4 types of IEEE-1164 (VHDL-2008)}
+type    std_ulogic        is ('U', 'X', '0', '1', 'Z', 'W', 'L', 'H', '-');
+subtype std_logic         is resolved std_ulogic;
+
+type    std_ulogic_vector is array (natural range <>) of std_ulogic;
+subtype std_logic_vector  is (resolved) std_ulogic_vector;
+\end{vhdlbox}
+
+So the only difference between \verb|std_ulogic| and \verb|std_logic| is the word \verb|resolved|. We see its meaning in the next section.
+
+
+\newpage
+\section{Unresolved and Resolved Logic}
+\label{sec:resolved}
+
+A \tbi{driver} is a source which gives a value to a signal. Each concurrent assignment creates 1 driver, and each \verb|process| creates 1 driver for every signal it assigns.\\
+
+\underline{Question:} what happens if a signal has 2 drivers?
+
+\subsection{\texttt{std\_ulogic}: Unresolved}
+\label{sub:unresolved}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.58\textwidth,frame]{Figures/types/unresolved_logic}
+\caption{2 drivers with \texttt{std\_ulogic}}
+\label{fig:types:unresolved_logic}
+\end{figure}
+
+\begin{itemize}
+
+\item The letter \verb|u| stands for \textit{unresolved}: only 1 driver is allowed
+
+\item With 2 drivers, the tool gives an error before the simulation starts. This is useful, since most of the time 2 drivers are a mistake
+
+\end{itemize}
+
+\underline{What if the assignments are sequential?} This is the question at the bottom of \autoref{fig:types:unresolved_logic}. A \verb|process| creates only 1 driver, so there is no error. The last assignment wins, as we saw in rule 3 of \ref{sub:process_rules}.
+
+\begin{vhdlcompare}[label={lst:types:conc_vs_seq}]
+{\texttt{Q} is \texttt{std\_ulogic}: concurrent vs. sequential assignments}
+\textbf{\small Concurrent: 2 drivers, error}
+\begin{lstlisting}[style=vhdlcompact]
+architecture RTL of TWO_DRV is
+begin
+  Q <= X;    -- driver 1
+  Q <= Y;    -- driver 2
+end architecture;
+\end{lstlisting}
+\tcblower
+\textbf{\small Sequential: 1 driver, Q takes Y}
+\begin{lstlisting}[style=vhdlcompact]
+process (X, Y)
+begin
+  Q <= X;    -- ignored
+  Q <= Y;    -- last one wins
+end process;
+\end{lstlisting}
+\end{vhdlcompare}
+
+
+\newpage
+\subsection{\texttt{std\_logic}: Resolved}
+\label{sub:resolved}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.46\textwidth,frame]{Figures/types/resolved_logic}
+\caption{2 drivers with \texttt{std\_logic}}
+\label{fig:types:resolved_logic}
+\end{figure}
+
+With \verb|std_logic|, 2 drivers are allowed. The simulator collects the values of all the drivers, and gives them to a \tbi{resolution function}, which returns the final value of the signal \cite[p.~309--310]{jasinski2016effective} (\autoref{fig:types:resolution_principle}).
+
+\begin{figure}[h]
+\centering
+\fbox{%
+\begin{tikzpicture}[jc]
+  \node[jclabel,left] at (0,1.2) {Q <= X;};
+  \node[jclabel,left] at (0,0) {Q <= Y;};
+  \draw[jcwire,->] (0,1.2) -- node[above,font=\footnotesize] {driver 1 = \texttt{'0'}} (3.4,1.2);
+  \draw[jcwire,->] (0,0) -- node[above,font=\footnotesize] {driver 2 = \texttt{'1'}} (3.4,0);
+  \draw[jcblock] (3.4,-0.4) rectangle (6.6,1.6);
+  \node[align=center,font=\small] at (5,0.6) {resolution\\function\\\texttt{resolved}};
+  \draw[jcwire,->] (6.6,0.6) -- node[above,font=\footnotesize] {\texttt{'X'}} (8.6,0.6) node[jclabel,right] {Q};
+\end{tikzpicture}%
+}
+\caption{The resolution function combines all the drivers into 1 value}
+\label{fig:types:resolution_principle}
+\end{figure}
+
+
+\newpage
+\subsection{Resolution Function}
+\label{sub:resolution}
+
+\uti{resolution function:} \todo{resolution function}
+
+\begin{itemize}
+
+\item \textit{Interesting, but need to do more search about it}
+
+\item \textit{Especially the concept of rules used}
+
+\item \textit{To see later from some textbook maybe, and if I use it in exercice one day}
+
+\end{itemize}
+
+
+The function uses \autoref{tab:types:resolution} \cite[p.~312]{jasinski2016effective}, \cite[p.~406]{roth2008digital}: the row is the value of driver 1, the column is the value of driver 2. With more than 2 drivers, the function combines them one after the other.
+
+\begin{table}[h]
+\centering
+\ttfamily
+\renewcommand{\arraystretch}{1.1}
+\newcommand{\cc}[1]{\textcolor{red!75!black}{#1}}% unknown
+\newcommand{\cw}[1]{\textcolor{orange!85!black}{#1}}% weak
+\newcommand{\cf}[1]{\textcolor{blue!80!black}{\textbf{#1}}}% forcing
+\begin{tabular}{|c||c|c|c|c|c|c|c|c|c|}
+\hline
+  & \textbf{U} & \textbf{X} & \textbf{0} & \textbf{1} & \textbf{Z} & \textbf{W} & \textbf{L} & \textbf{H} & \textbf{-} \\
+\hline\hline
+\textbf{U} & U & U & U & U & U & U & U & U & U \\ \hline
+\textbf{X} & U & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} \\ \hline
+\textbf{0} & U & \cc{X} & \cf{0} & \cc{X} & \cf{0} & \cf{0} & \cf{0} & \cf{0} & \cc{X} \\ \hline
+\textbf{1} & U & \cc{X} & \cc{X} & \cf{1} & \cf{1} & \cf{1} & \cf{1} & \cf{1} & \cc{X} \\ \hline
+\textbf{Z} & U & \cc{X} & \cf{0} & \cf{1} & Z & \cw{W} & \cw{L} & \cw{H} & \cc{X} \\ \hline
+\textbf{W} & U & \cc{X} & \cf{0} & \cf{1} & \cw{W} & \cw{W} & \cw{W} & \cw{W} & \cc{X} \\ \hline
+\textbf{L} & U & \cc{X} & \cf{0} & \cf{1} & \cw{L} & \cw{W} & \cw{L} & \cw{W} & \cc{X} \\ \hline
+\textbf{H} & U & \cc{X} & \cf{0} & \cf{1} & \cw{H} & \cw{W} & \cw{W} & \cw{H} & \cc{X} \\ \hline
+\textbf{-} & U & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} & \cc{X} \\ \hline
+\end{tabular}
+\normalfont
+\caption{Resolution table of \texttt{std\_logic} (blue: forcing, orange: weak, red: unknown)}
+\label{tab:types:resolution}
+\end{table}
+
+We don't need to memorize it, 6 rules are enough:
+
+\begin{enumerate}
+
+\item \verb|'U'| with anything gives \verb|'U'|
+
+\item \verb|'X'| or \verb|'-'| with anything else gives \verb|'X'|
+
+\item \verb|'0'| with \verb|'1'| gives \verb|'X'|: this is the short circuit
+
+\item \verb|'0'| or \verb|'1'| wins over the weak values (\verb|'L'|, \verb|'H'|, \verb|'W'|)
+
+\item \verb|'Z'| loses against everybody, since it is a disconnected output
+
+\item \verb|'L'| with \verb|'H'| gives \verb|'W'|: 2 resistors fighting, nobody wins
+
+\end{enumerate}
+
+\underline{Attention:} this function exists \tbi{only in simulation}, it is not a circuit. In real hardware \verb|'0'| against \verb|'1'| is a short circuit, so the synthesis tool checks for multiple drivers.
+
+
+\newpage
+\subsection{Tri-State}
+\label{sub:tri_state}
+
+Now we come to the useful case of multiple drivers. A \tbi{tri-state buffer} has a data input and an enable input:
+
+\begin{itemize}
+
+\item Enable = \verb|'1'|: the output copies the input
+
+\item Enable = \verb|'0'|: the output is \verb|'Z'|, as if we cut the wire
+
+\end{itemize}
+
+Tri-state buffers used in circuit which tends to use shared resources.
+
+These are common in processor buses and other shared resources on a circuit board. It allows the shared access to external chips like memory or USB or Ethernet chips.\\
+
+So many buffers can share the same wire (a \tbi{bus}), on the condition that \tbi{only 1 is enabled at a time} \cite[p.~41]{roth2008digital}. This is shown in \autoref{fig:types:tri_state_bus} and \autoref{lst:types:tri_state}.
+
+\begin{figure}[h]
+\centering
+\fbox{%
+\begin{tikzpicture}[jc]
+  % buffer A
+  \draw[jcblock] (2,2.5) -- (2,3.5) -- (3,3) -- cycle;
+  \draw[jcwire,->] (0.6,3) node[jclabel,left] {A} -- (2,3);
+  \draw[jcwire,->] (0.6,2.1) node[jclabel,left] {EN\_A} -- (2.5,2.1) -- (2.5,2.75);
+  % buffer B
+  \draw[jcblock] (2,0.5) -- (2,1.5) -- (3,1) -- cycle;
+  \draw[jcwire,->] (0.6,1) node[jclabel,left] {B} -- (2,1);
+  \draw[jcwire,->] (0.6,0.1) node[jclabel,left] {EN\_B} -- (2.5,0.1) -- (2.5,0.75);
+  % bus
+  \draw[jcwire] (3,3) -- (4.5,3) -- (4.5,1) -- (3,1);
+  \fill[blue!50!black] (4.5,2) circle (1.8pt);
+  \draw[jcwire,->] (4.5,2) -- (7.6,2) node[jclabel,right] {Q};
+  % optional pull-up
+  \fill[blue!50!black] (6,2) circle (1.8pt);
+  \draw[gray] (6,2) -- (6,2.3) -- (6.12,2.36) -- (5.88,2.48) -- (6.12,2.60) -- (5.88,2.72)
+              -- (6.12,2.84) -- (5.88,2.96) -- (6,3.02) -- (6,3.3);
+  \draw[gray] (5.75,3.3) -- (6.25,3.3) node[right,font=\footnotesize] {+V};
+  \node[gray,font=\footnotesize,anchor=west,align=left] at (6.25,2.68) {pull-up\\(optional)};
+\end{tikzpicture}%
+}
+\caption{2 tri-state buffers sharing the same wire}
+\label{fig:types:tri_state_bus}
+\end{figure}
+
+\begin{vhdlbox}[label={lst:types:tri_state}]{Shared wire with 2 tri-state buffers}
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity SHARED_BUS is
+  port (A, B       : in  std_logic;
+        EN_A, EN_B : in  std_logic;
+        Q          : out std_logic);
+end entity;
+
+architecture RTL of SHARED_BUS is
+begin
+  Q <= A when EN_A = '1' else 'Z';   -- driver 1
+  Q <= B when EN_B = '1' else 'Z';   -- driver 2
+end architecture;
+\end{vhdlbox}
+
+\autoref{tab:types:tri_state} gives the simulation result for \verb|A = '0'| and \verb|B = '1'|. In the last column, the testbench adds a pull-up as a $\mathrm{3}^\mathrm{rd}$ driver: \verb|Q <= 'H';|
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\verb|EN_A| & \verb|EN_B| & \textbf{Driver 1} & \textbf{Driver 2} & \textbf{Q} & \textbf{Q with pull-up} \\
+\hline
+\verb|'1'| & \verb|'0'| & \verb|'0'| & \verb|'Z'| & \verb|'0'| & \verb|'0'| \\
+\hline
+\verb|'0'| & \verb|'1'| & \verb|'Z'| & \verb|'1'| & \verb|'1'| & \verb|'1'| \\
+\hline
+\verb|'0'| & \verb|'0'| & \verb|'Z'| & \verb|'Z'| & \verb|'Z'| & \verb|'H'| \\
+\hline
+\verb|'1'| & \verb|'1'| & \verb|'0'| & \verb|'1'| & \verb|'X'| & \verb|'X'| \\
+\hline
+\end{tabular}
+\caption{Simulation of the shared wire, for \texttt{A} = 0 and \texttt{B} = 1}
+\label{tab:types:tri_state}
+\end{table}
+
+\newpage
+\uti{Where do we use it?}
+
+\begin{itemize}
+
+\item \textbf{Bidirectional pins (\texttt{inout}):} the same pin sends and receives data, like the data bus of an external memory. When we want to receive, we put our output at \verb|'Z'| (\autoref{lst:types:inout})
+
+\item \textbf{I2C:} the devices share the same wire with a pull-up resistor. A device only drives \verb|'0'| or \verb|'Z'|, and the resistor gives the 1
+
+\item \textbf{Inside the FPGA:} modern FPGAs have tri-state buffers only in the input/output blocks, next to the pins (see the I/O block in \cite[p.~177]{roth2008digital}). For an internal bus, we use a MUX
+
+\end{itemize}
+
+\begin{vhdlbox}[label={lst:types:inout}]{Bidirectional pin}
+-- PAD : inout std_logic;
+PAD     <= DATA_OUT when OE = '1' else 'Z';   -- send, or release the pin
+DATA_IN <= PAD;                               -- receive
+\end{vhdlbox}
+
+\underline{Attention:} for \verb|VHDL|, \verb|'H'| and \verb|'1'| are 2 different values, so \verb|if PAD = '1'| is false when \verb|PAD| is \verb|'H'|. In simulation, we convert the value before the test: \verb|to_X01(PAD) = '1'|.
+
+
+\newpage
+\section{Which Type to Use}
+\label{sec:which_type}
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.42\textwidth}|>{\raggedright\arraybackslash}p{0.48\textwidth}|}
+\hline
+\textbf{Need} & \textbf{Type} \\
+\hline
+Signal with 1 driver, most cases (\ref{sub:unresolved}) & \verb|std_ulogic|, \verb|std_ulogic_vector| \\
+\hline
+Signal with many drivers (\ref{sub:resolved}), like tri-state (\ref{sub:tri_state}) & \verb|std_logic|, \verb|std_logic_vector| \\
+\hline
+Arithmetic on vectors (not covered yet, see \cite[p.~165]{pedroni2020circuit}) & \verb|unsigned|, \verb|signed| (package \verb|numeric_std|) \\
+\hline
+Counter, index (\ref{sub:data_types_2}), loop (\ref{sub:for_loop}) & \verb|integer|, \verb|natural| with a range \\
+\hline
+Condition, flag (\ref{sub:data_types_2}) & \verb|boolean| \\
+\hline
+Message in a testbench (\ref{sub:arrays}) & \verb|string| \\
+\hline
+\end{tabular}
+\caption{Which type to use}
+\label{tab:types:which_type}
+\end{table}
+
+\begin{itemize}
+
+\item The first 2 rows are the advice of Jasinski \cite[p.~318--319]{jasinski2016effective}: with \verb|std_ulogic|, the tool finds an accidental $\mathrm{2}^\mathrm{nd}$ driver for us
+
+\item In practice, most of the code we find uses \verb|std_logic| everywhere, and Pedroni does the same for his ports \cite[p.~163]{pedroni2020circuit}. It works too, but we discover the double driver later, as an \verb|'X'| in simulation or in the messages of the synthesis tool
+
+\item Before \verb|VHDL|-2008, \verb|std_logic_vector| and \verb|std_ulogic_vector| were 2 different types, and we needed a conversion between them
+
+\end{itemize}
+
+So in summary we can work with \verb|std_logic| almost all the time, except for some special cases. But tools today can even resolve these special cases, and we don't need to use \verb|std_ulogic| again
+
+\newpage
+\section{Summary Types}
+
+The important take aways of this chapter:
+
+\begin{itemize}
+
+\item Types in \verb|VHDL| are not as in normal programming language, we define extra types to model some real hardware scenario, which are not covered by bits 1 and 0
+
+	\begin{itemize}
+	\item Example are short cirucit, high impedance, $\cdots$
+	\end{itemize}
+
+\item A nice description of this topic can be found in \cite{jasinski2016effective} (chapter 12)
+
+\item Most desing uses \verb|std_logic| and \verb|std_logic_vector|, and this type of data help us to solve unresolve signal for many drivers
+
+\end{itemize}
+
+\begin{itemize}
+
+\item \verb|bit| has only 2 values, so it hides missing resets and can't represent a disconnected or shared wire (\ref{sub:why_not_bit})
+
+\item IEEE-1164 gives us 9 values (\ref{sub:nine_values}). We need \verb|library| and \verb|use| before each \verb|entity| (\ref{sub:library})
+
+\item \verb|std_ulogic|: 1 driver only, 2 drivers give an error
+
+\item \verb|std_logic|: same 9 values, many drivers allowed, and the resolution function gives the final value (\ref{sub:resolution})
+
+\item Tri-state: many outputs share 1 wire, only 1 is enabled, and the others are at \verb|'Z'| (\ref{sub:tri_state})
+
+\end{itemize}
+
+
+\section{References of this Chapter}
+
+\autoref{tab:types:references} shows where to read more about each topic. The full list of books is in the bibliography, at the end of the report.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.54\textwidth}|}
+\hline
+\textbf{Topic} & \textbf{Where to read more} \\
+\hline
+Classes of types, subtypes & Pedroni \cite[sections 7.2 to 7.4, p.~154--158]{pedroni2020circuit} \\
+\hline
+Limits of \verb|bit| & Jasinski \cite[section 13.1, p.~316]{jasinski2016effective} \newline LaMeres \cite[chapter 6, p.~81]{lameres2024quick} \\
+\hline
+The 9 values, IEEE-1164 & Pedroni \cite[section 7.6.2, p.~162--164]{pedroni2020circuit} \newline LaMeres \cite[section 6.1, p.~81--82]{lameres2024quick} \\
+\hline
+Resolution function & Jasinski \cite[section 12.4, p.~309--312]{jasinski2016effective} \newline Roth and John \cite[section 8.5, p.~401--406]{roth2008digital} \\
+\hline
+Tri-state & Roth and John \cite[section 1.11, p.~41]{roth2008digital} \newline Pedroni \cite[example 7.1, p.~184]{pedroni2020circuit} \\
+\hline
+Tri-state in the FPGA pins & Roth and John \cite[section 3.4.5, p.~177]{roth2008digital} \\
+\hline
+Which type to use & Jasinski \cite[section 13.1, p.~318--319]{jasinski2016effective} \newline Pedroni \cite[section 7.1, p.~153--154]{pedroni2020circuit} \\
+\hline
+\end{tabular}
+\caption{Textbook sections used in this chapter}
+\label{tab:types:references}
+\end{table}
+
+
+
