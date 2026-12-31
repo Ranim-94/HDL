@@ -1,3 +1,7 @@
--- PAD : inout std_logic;
-PAD     <= DATA_OUT when OE = '1' else 'Z';   -- send, or release the pin
-DATA_IN <= PAD;                               -- receive
+use IEEE.NUMERIC_STD.ALL;       -- needed for statement 2
+
+VECTORA  <= "0000";                                 -- 1: 4 bits
+INT_A    <= to_integer(unsigned(VECTORB));          -- 2: conversion to a number
+BBIT     <= '1' when INT_A > 50 else '0';           -- 3: boolean to std_logic
+VECTORC  <= ABIT & BBIT & "00";                     -- 4: 1 + 1 + 2 = 4 bits
+BYTE_ONE <= VECTORA & VECTORB;                      -- 5: 4 + 4 = 8 bits

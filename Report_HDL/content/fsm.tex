@@ -1,0 +1,125 @@
+
+
+
+\chapter{Finite State Machines}
+
+
+\section{Introduction}
+
+In this chapter we see the topic of finite state machine, which are powerful techniques used in modeling hardware.
+
+Using state machines, we can break complex algorithm into smaller peices and implementing them step by step.\\
+
+Before diving into this topic, we see also how to create our own type, such as enumerated type, because these types will be used in state machines.
+
+
+
+\newpage
+\section{My Notes FSM}
+
+\subsection*{Enumerated Data Type}
+
+\begin{itemize}
+
+\item Recall Type (\ref{sub:type_subtype}): identifying the values a signal can take
+
+\item slide enumareted data type:
+
+	\begin{itemize}
+	\item How to create a type
+	
+	\item how synthesis tool synthesis types: using binary encoding
+	\end{itemize}
+
+\end{itemize}
+
+\subsection*{State Machines}
+
+\begin{itemize}
+
+\item Enumarated data are used in state machines
+
+\item State machine let us step through complex algorithm
+
+\item Each state:
+
+	\begin{itemize}
+	\item transition to next state, and what causes this transition (input)
+	
+	\item Output we get once we make the transition
+	\end{itemize}
+
+\item 2 types of state machines:
+
+	\begin{itemize}
+	\item Melay: outputs depends on input and state
+	
+	\item Moore: outputs depends only on state
+	\end{itemize}
+	
+	
+\item State machines are drawn as $\mathrm{1}^\mathrm{st}$ step using a state transition diagram
+
+\item Implementation (in general):
+
+	\begin{itemize}
+	
+	\item We use FF to keep track what states we are in
+	
+	\item And we use combinational logic to compute what next states we are goidn to be.	
+	
+	\item The combinational logic uses the current state plus some inputs
+	
+	\end{itemize}
+	
+\item Once we compute what next state we are going to be, we register that into a FF in the next rising edge of the clock	
+
+\end{itemize}
+
+
+\subsection*{State Machines in VHDL}
+
+\begin{itemize}
+
+\item In \verb|VHDL|:
+
+	\begin{itemize}
+
+	\item  keep track of current state: we use a clock process
+	
+	\item state transition: combinatoral process
+	
+	\item Outputs: we can use many processes options: combinatoral, or clock or even conccurrent statements
+	
+	\end{itemize}
+
+
+\item Methodolgy: we have 3 parts when dealing with state machines:
+
+	\begin{enumerate}
+
+	\item a clock process that keep track of current state
+	
+		\begin{itemize}
+		\item Example: assign next state to current state
+		\end{itemize}
+
+	\item define transition from one state to another
+	
+	\item Outpus computation
+
+	\end{enumerate}
+
+
+
+
+\end{itemize}
+
+
+
+
+
+
+
+
+

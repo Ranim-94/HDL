@@ -14,7 +14,7 @@ Now we move to other types, which enable us to model real hardware, and mainly w
 
 \underline{Notes while listening to section 4, video 19:}
 
-\subsection{Multivalue}
+\subsection*{Multivalue}
 
 \begin{itemize}
 
@@ -39,7 +39,7 @@ Now we move to other types, which enable us to model real hardware, and mainly w
 
 \end{itemize}
 
-\subsubsection{IEEE-1164}
+\subsubsection*{IEEE-1164}
 
 \begin{itemize}
 
@@ -87,8 +87,148 @@ All of the rest (including the 3 above) used in simulation and testbench
 
 \item If we want to know the value of the signal, we use what is called \textit{a resolution function}
 
+
 \end{itemize}
 
+\subsection*{Logic Arrays and Variables}
+
+\underline{Source: section 4 video 20}
+
+\subsubsection*{Points in this section}
+
+\begin{itemize}
+
+\item spend a little time on composite type like: standard logic vectors, which are array of standard logic , essentially array of bits
+
+\item I think we need some formal definition of composite type from the the references. I will leave it ot Claude
+
+\item Idea of using variable: advantage over a signal, and what to use in RTL code 
+
+\end{itemize}
+
+\subsubsection*{Array}
+
+\begin{itemize}
+
+\item Array (vector) assignment and sysnthesis in hardware: it is basically creating 4 drivers, vector A is driving vector B
+
+\item VHDL is positional: an important point that VHDL doesn't assigned by a index number. I will Let Claude gives some code example
+
+\item DonwTo vs to in vector creation: important one
+
+\end{itemize}
+
+
+\subsubsection{Variable and Signal}
+
+\begin{itemize}
+
+\item In work before, we mainly rely on signal
+
+\item At some point, we meight need to use variable as another means of doing assignment
+
+\item The main difference between a variable and a signal: 
+
+	\begin{itemize}
+	\item a variable works like software
+	
+	\item an assignment of a variable in a process results in the immediate assignment and not an assignment at the end of a process
+	\end{itemize}
+
+ If we need some intermediate value , we can use variables
+ 
+\item Example: parity example
+
+Main notes:
+
+	\begin{itemize}
+	\item variables are declared inside \verb|process| before \verb|begin|
+	
+	\item Assignment for a variable is different from signal: we use \verb|:=|  instead of \verb|<=| as in signal
+	
+	
+	\item The variable lifetime is inside the \verb|process|, so if we want to make assignment of variable to some signal, we should do it before the end of the \verb|process|
+	\end{itemize}
+
+\item Different between signal and variable:
+
+	\begin{itemize}
+	\item Signal are used anywhere, so we can communicate between processes using signal
+	\end{itemize}
+
+\item Example of variables: what is the value of variable \verb|Z|
+
+	\begin{itemize}
+	\item In $\mathrm{1}^\mathrm{st}$ process: the author said that \verb|Z| takes the original value of \verb|R| since \verb|R| is a signal, and assignment doesn't happen till end of the process
+	
+	\item In $\mathrm{2}^\mathrm{nd}$ process	: \verb|Z| takes directly the value of \verb|Q| since we are using \verb|V| as variable
+	
+	\item Open question: how the simulation looks like in a testbench, like \verb|Z| takes what values when simulating this script ?
+	
+	It will be a nice exercice, and maybe the chance to practive using other tools for simulaiton like \verb|GHDL| (instead of opening Vivado always)
+	
+	\end{itemize}
+
+\item Using a variable: use it only when we need some intermediate value
+
+	\begin{itemize}
+
+	\item Since a variable is only active (alive) during \verb|process| execution, it can't be seen also in a waveform simulation once the \verb|process| is done
+	
+	\item $\mathrm{2}^\mathrm{nd}$ reason if a variable is used in a clocked process, it can create some unitentional FF.
+	
+	The example in variable in a clocked process, shows that for the $\mathrm{2}^\mathrm{nd}$ process, because we made an assignment to \verb|V| and not assigning it back to some signal, the synthesis tool create a FF to remember its value, so it can be used in again if the \verb|process| is executed again.
+	
+	\underline{Note:} this is an important one, since the code example, develope some intuitation what happen to the synthesis
+
+	\end{itemize}
+
+\item Rules to keep in mind when using variables inside a clocked process:
+
+	\begin{itemize}
+	\item assigna variable with a signal
+	
+	\item assign signal from a variable
+	\end{itemize}
+
+\end{itemize}
+
+\subsubsection*{Physical Types}
+
+\begin{itemize}
+
+\item We have been working in physical types in testbenches, when working with time
+
+\item What distinguish physical types from other types is that we need to include unit of measure when using pyhsical types.
+
+Unit of measure such as: ms, grames,m,$\cdots$
+
+	\begin{itemize}
+	\item In advanced class, we see how to create a modeling type like this
+	\end{itemize}
+
+\item Example of time: fs is the base unit, then we see time relations in the \verb|type time| definition
+
+	\begin{itemize}
+	\item  \uti{time type expansion:} \todo{time type expansion}
+	
+	\textit{Need to understand later this type of syntax, what is doing}
+	
+	\textit{It has been used before in VHD: types section, I will see it later}
+	\end{itemize}
+
+\end{itemize}
+
+
+\subsubsection*{Practice}
+
+\begin{itemize}
+
+\item VHDL rules image contains a nice practice 
+
+\item Let Claude write and explain it later
+
+\end{itemize}
 
 \newpage
 \section{VHDL Types Overview}
@@ -98,7 +238,7 @@ So far we used \verb|bit| and \verb|bit_vector| (\ref{sub:bit_vectors}), then in
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.62\textwidth,frame]{Figures/types/type_classes}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/type_classes}
 \caption{Classes of types in VHDL}
 \label{fig:types:type_classes}
 \end{figure}
@@ -126,7 +266,7 @@ An array is a composite type with an index range, as shown in \autoref{fig:types
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.62\textwidth,frame]{Figures/types/composite_arrays}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/composite_arrays}
 \caption{Array types: \texttt{bit\_vector} and \texttt{string}}
 \label{fig:types:composite_arrays}
 \end{figure}
@@ -144,7 +284,10 @@ An array is a composite type with an index range, as shown in \autoref{fig:types
 \subsection{Type and Subtype}
 \label{sub:type_subtype}
 
+
 \verb|VHDL| is a strongly typed language: we can't assign a signal to another one of a different type, even if both types hold the same values.\\
+
+When a say type of a signal, we mean identifying the possible values (the range) the signal can take.
 
 A \tbi{subtype} is a type with something added to it: a smaller range, or a resolution function (\ref{sub:resolution}). A subtype and its parent are still the same type, so we can assign one to the other \cite[p.~158]{pedroni2020circuit}, as in \autoref{lst:types:subtype}.
 
@@ -245,7 +388,7 @@ The solution is to give the signal more values, each one representing a real sit
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.62\textwidth,frame]{Figures/types/multi_valued_logic}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/multi_valued_logic}
 \caption{Multivalued logic: each value and its circuit}
 \label{fig:types:multi_valued_logic}
 \end{figure}
@@ -301,7 +444,7 @@ The 9 values were not part of the original \verb|VHDL| standard (IEEE-1076). Wit
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.58\textwidth,frame]{Figures/types/ieee_1164}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/ieee_1164}
 \caption{Types defined by IEEE-1164}
 \label{fig:types:ieee_1164}
 \end{figure}
@@ -315,7 +458,7 @@ To use these types, we declare the library and the package, as shown in \autoref
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.66\textwidth,frame]{Figures/types/library_declaration}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/library_declaration}
 \caption{Library and package declaration}
 \label{fig:types:library_declaration}
 \end{figure}
@@ -352,7 +495,7 @@ Inside the package, \verb|std_ulogic| is simply an enumeration of the 9 values (
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.66\textwidth,frame]{Figures/types/std_ulogic_values}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/std_ulogic_values}
 \caption{Definition of \texttt{std\_ulogic} in the package}
 \label{fig:types:std_ulogic_values}
 \end{figure}
@@ -385,7 +528,7 @@ A \tbi{driver} is a source which gives a value to a signal. Each concurrent assi
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.58\textwidth,frame]{Figures/types/unresolved_logic}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/unresolved_logic}
 \caption{2 drivers with \texttt{std\_ulogic}}
 \label{fig:types:unresolved_logic}
 \end{figure}
@@ -428,7 +571,7 @@ end process;
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.46\textwidth,frame]{Figures/types/resolved_logic}
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/resolved_logic}
 \caption{2 drivers with \texttt{std\_logic}}
 \label{fig:types:resolved_logic}
 \end{figure}
@@ -628,6 +771,611 @@ DATA_IN <= PAD;                               -- receive
 
 
 \newpage
+\section{Working with Arrays}
+\label{sec:working_arrays}
+
+A \tbi{composite type} is a type whose objects hold many values at the same time, and each value is called an \textit{element}. There are 2 kinds \cite[p.~293]{jasinski2016effective}:
+
+\begin{itemize}
+
+\item \textbf{Array:} all elements have the same type. We access an element by its \tbi{index}: \verb|A(3)|
+
+\item \textbf{Record:} elements can have different types. We access an element by its \tbi{name}: \verb|PACKET.ADDRESS|
+
+\end{itemize}
+
+An array with 1 dimension is called a \tbi{vector}. So \verb|std_logic_vector| is an array of \verb|std_logic|, and in hardware it is a group of wires. We can also take a part of it, called a \tbi{slice}: \verb|A(3 downto 2)|.
+
+\subsection{Array Attributes}
+\label{sub:array_attributes}
+
+An attribute gives us an information about the array, as shown in \autoref{fig:types:array_attributes}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/array_attributes}
+\caption{Attributes of an array}
+\label{fig:types:array_attributes}
+\end{figure}
+
+In this figure, \verb|'left| and \verb|'high| look the same: both are 15. The difference appears when we change the direction of the range (\autoref{tab:types:attributes}).
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Range} & \verb|'left| & \verb|'right| & \verb|'low| & \verb|'high| & \verb|'length| & \verb|'range| \\
+\hline
+\verb|(3 downto 0)| & 3 & 0 & 0 & 3 & 4 & \verb|3 downto 0| \\
+\hline
+\verb|(0 to 3)| & 0 & 3 & 0 & 3 & 4 & \verb|0 to 3| \\
+\hline
+\end{tabular}
+\caption{Attributes for the 2 directions of a range}
+\label{tab:types:attributes}
+\end{table}
+
+\begin{itemize}
+
+\item \verb|'left| and \verb|'right| depend on how we wrote the range, \verb|'low| and \verb|'high| don't
+
+\item Attributes let us write a code which works for any size. If we change \verb|DATA1| from 16 to 32 bits, this loop still works:\\ \verb|for I in DATA1'range loop| \cite[p.~176]{jasinski2016effective}
+
+\end{itemize}
+
+
+\newpage
+\subsection{Array Assignment}
+\label{sub:array_assignment}
+
+When we assign an array to another one, we assign every element. So for 4 bits we have 4 drivers, 1 for each bit (\autoref{fig:types:array_assignments}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/array_assignments}
+\caption{Array assignment: 1 driver for each element}
+\label{fig:types:array_assignments}
+\end{figure}
+
+The 2 arrays must have the same type and the same length. The buffers in the figure represent the drivers: after synthesis, we simply get 4 wires.
+
+\subsection{VHDL is Positional}
+\label{sub:positional}
+
+Which element goes to which one? \verb|VHDL| assigns by \tbi{position}, not by index number: the left element goes to the left element, and so on until the right one \cite[p.~268]{jasinski2016effective}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/vhdl_positional}
+\caption{Assignment by position: left to left, right to right}
+\label{fig:types:vhdl_positional}
+\end{figure}
+
+In \autoref{fig:types:vhdl_positional} the 2 ranges are the same, so position and index give the same result. In \autoref{lst:types:positional} the ranges are different, and we see that the index number is not used.
+
+\begin{vhdlbox}[label={lst:types:positional}]{Assignment by position with different index numbers}
+signal A : std_logic_vector(3 downto 0) := "0001";
+signal D : std_logic_vector(7 downto 4);
+
+D <= A;     -- legal: same type and same length (4)
+            -- D(7) = A(3) = '0'     left  to left
+            -- D(6) = A(2) = '0'
+            -- D(5) = A(1) = '0'
+            -- D(4) = A(0) = '1'     right to right
+\end{vhdlbox}
+
+
+\newpage
+\subsection{downto vs. to}
+\label{sub:downto_to}
+
+The positional rule becomes dangerous when we mix the 2 directions, as in \autoref{fig:types:downto_vs_to}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/downto_vs_to}
+\caption{Mixing \texttt{downto} and \texttt{to}: the index numbers are reversed}
+\label{fig:types:downto_vs_to}
+\end{figure}
+
+There is no error, since the type and the length are the same. But \verb|VECTORA(3)| goes to \verb|VECTORB(0)|. \autoref{lst:types:downto_to} shows what we get in simulation, compared to an assignment by index.
+
+\begin{vhdlbox}[label={lst:types:downto_to}]{Assignment by position vs. assignment by index}
+signal A : std_logic_vector(3 downto 0) := "0001";   -- A(0) = '1'
+signal B : std_logic_vector(0 to 3);
+signal C : std_logic_vector(0 to 3);
+
+-- by position
+B <= A;                  -- B = "0001", so B(3) = '1' and B(0) = '0'
+
+-- by index
+process (A)
+begin
+  for I in A'range loop
+    C(I) <= A(I);        -- C = "1000", so C(0) = '1'
+  end loop;
+end process;
+\end{vhdlbox}
+
+\begin{itemize}
+
+\item By position, the word stays the same when we read it from left to right (\verb|"0001"|), but the \tbi{index of each bit changes}
+
+\item By index, each bit keeps its index, but the \tbi{word is reversed}
+
+\item So a code which reads \verb|B(0)| and thinks it is the LSB is wrong, and the tool gives no message
+
+\end{itemize}
+
+\underline{Rule:} choose 1 direction for the whole design. The usual choice is \verb|downto|, so the MSB is on the left, as when we write a number, and bit \verb|I| has the weight $2^I$.
+
+
+\newpage
+\section{Variables}
+\label{sec:variables}
+
+Until now we used signals. A signal assigned in a \verb|process| takes its new value only when the \verb|process| suspends (\ref{sub:process_rules}). If we need an \tbi{intermediate result} inside the same \verb|process|, this is a problem, and we use a \tbi{variable}.
+
+\subsection{Signal vs. Variable}
+\label{sub:sig_vs_var}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/signal_vs_variable}
+\caption{Signal vs. variable}
+\label{fig:types:signal_vs_variable}
+\end{figure}
+
+\autoref{tab:types:sig_vs_var} puts the points of \autoref{fig:types:signal_vs_variable} side by side, with some additions \cite[p.~298--299]{pedroni2020circuit}, \cite[p.~357]{jasinski2016effective}.
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}p{0.33\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|}
+\hline
+ & \textbf{Signal} & \textbf{Variable} \\
+\hline
+\textbf{Symbol} & \verb|<=| & \verb|:=| \\
+\hline
+\textbf{Declared in} & \verb|architecture| or \verb|port| & \verb|process|, before \verb|begin| \\
+\hline
+\textbf{Visible in} & All the \verb|architecture| & Its own \verb|process| only \\
+\hline
+\textbf{New value} & When the \verb|process| suspends & Immediately, at the next line \\
+\hline
+\textbf{Many assignments} & Only the last one counts & Each one counts \\
+\hline
+\textbf{Between executions} & Keeps its value & Keeps its value too \\
+\hline
+\textbf{Used for} & Communication between processes & Intermediate results \\
+\hline
+\end{tabular}
+\caption{Differences between a signal and a variable}
+\label{tab:types:sig_vs_var}
+\end{table}
+
+\underline{Attention:} a variable is \tbi{visible} only inside its \verb|process|, but it is not destroyed at the end. It keeps its value until the next execution, and its initial value is given only once, at the start of the simulation \cite[p.~351]{jasinski2016effective}. This is different from a local variable in \verb|C++|, and it explains what happens in \ref{sub:var_parity} and \ref{sub:var_clocked}.
+
+
+\newpage
+\subsection{Example: Parity}
+\label{sub:var_parity}
+
+The parity needs the result of each \verb|xor| for the next one, so a variable is the right choice.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/variable_example}
+\caption{Parity with a variable}
+\label{fig:types:variable_example}
+\end{figure}
+
+\begin{itemize}
+
+\item With a signal, this loop doesn't work: all the \verb|xor| would read the old value, and only the last assignment would count
+
+\item At the end, we copy the variable to the signal \verb|PARITY|, since nobody can see the variable outside the \verb|process|
+
+\end{itemize}
+
+\underline{Correction to \autoref{fig:types:variable_example}:} the value \verb|:= '0'| in the declaration is given only once. At the $\mathrm{2}^\mathrm{nd}$ execution, \verb|PARITY_VAR| starts from the \tbi{previous parity}, and the result can be wrong. We need to reset it after \verb|begin|, as in \autoref{lst:types:parity}.
+
+\begin{vhdlbox}[label={lst:types:parity}]{Parity: corrected version}
+process (BYTE)
+  variable PARITY_VAR : std_ulogic;
+begin
+  PARITY_VAR := '0';                -- reset at every execution
+  for I in BYTE'range loop
+    PARITY_VAR := PARITY_VAR xor BYTE(I);
+  end loop;
+  PARITY <= PARITY_VAR;
+end process;
+\end{vhdlbox}
+
+\autoref{tab:types:parity} gives the simulation of both versions, with the 4 values applied one after the other.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\verb|BYTE| & \textbf{Number of 1} & \textbf{Version of the figure} & \textbf{Corrected version} \\
+\hline
+\verb|"00000001"| & 1 & \verb|'1'| & \verb|'1'| \\
+\hline
+\verb|"00000011"| & 2 & \textcolor{red!75!black}{\texttt{'1'} (wrong)} & \verb|'0'| \\
+\hline
+\verb|"00000111"| & 3 & \textcolor{red!75!black}{\texttt{'0'} (wrong)} & \verb|'1'| \\
+\hline
+\verb|"00000000"| & 0 & \verb|'0'| & \verb|'0'| \\
+\hline
+\end{tabular}
+\caption{Simulation of the parity: the value kept by the variable gives wrong results}
+\label{tab:types:parity}
+\end{table}
+
+
+\newpage
+\subsection{Example: Which Value Does Z Take?}
+\label{sub:var_example_z}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/variables_process}
+\caption{Same process with a signal and with a variable}
+\label{fig:types:variables_process}
+\end{figure}
+
+\begin{itemize}
+
+\item \textbf{$\mathrm{1}^\mathrm{st}$ process (signal R):} \verb|R| changes only when the \verb|process| suspends, so \verb|Z| takes the \tbi{old value} of \verb|R|
+
+\item \textbf{$\mathrm{2}^\mathrm{nd}$ process (variable V):} \verb|V| changes immediately, so \verb|Z| takes the \tbi{new value} of \verb|Q|
+
+\end{itemize}
+
+\underline{Note:} the 2 processes are 2 separate questions. If we keep both in the same \verb|architecture|, \verb|Z| has 2 drivers, and since it is \verb|std_ulogic|, we get an error (\ref{sub:unresolved}). So to simulate them together, we use 2 outputs, \verb|Z_SIG| and \verb|Z_VAR| (\autoref{lst:types:varex}).
+
+\begin{vhdlcompare}[label={lst:types:varex}]
+{Signal vs. variable, with 2 separate outputs}
+\textbf{\small Signal: old value}
+\begin{lstlisting}[style=vhdlcompact]
+-- signal R declared in architecture
+process (Q)
+begin
+  R     <= Q;
+  Z_SIG <= R;
+end process;
+\end{lstlisting}
+\tcblower
+\textbf{\small Variable: new value}
+\begin{lstlisting}[style=vhdlcompact]
+process (Q)
+  variable V : std_ulogic_vector(7 downto 0);
+begin
+  V     := Q;
+  Z_VAR <= V;
+end process;
+\end{lstlisting}
+\end{vhdlcompare}
+
+We simulate with a testbench which gives \verb|x"11"|, \verb|x"22"| and \verb|x"33"| to \verb|Q|, 1 value every 10 ns. The result is in \autoref{fig:types:varex_wave}.
+
+\newcommand{\varbus}[4]{% start, end, y, value
+  \draw[jcwire, fill=blue!4] (#1+0.1,#3) -- (#2-0.1,#3) -- (#2,#3+0.25) -- (#2-0.1,#3+0.5)
+     -- (#1+0.1,#3+0.5) -- (#1,#3+0.25) -- cycle;
+  \node[font=\footnotesize\ttfamily] at (#1/2+#2/2,#3+0.25) {#4};}
+\newcommand{\varbusu}[3]{% uninitialized
+  \draw[draw=red!70!black, fill=red!8] (#1+0.1,#3) -- (#2-0.1,#3) -- (#2,#3+0.25) -- (#2-0.1,#3+0.5)
+     -- (#1+0.1,#3+0.5) -- (#1,#3+0.25) -- cycle;
+  \node[text=red!70!black,font=\footnotesize\ttfamily] at (#1/2+#2/2,#3+0.25) {UU};}
+
+\begin{figure}[h]
+\centering
+\fbox{%
+\begin{tikzpicture}[jc]
+  \foreach \x/\t in {0/0,2/10,4/20,6/30,8/40} {
+    \draw[gray,dashed,line width=0.4pt] (\x,-0.1) -- (\x,2.6);
+    \node[font=\footnotesize] at (\x,2.8) {\t\ ns};}
+  \node[jclabel,left] at (-0.1,2.05) {Q};
+  \node[jclabel,left] at (-0.1,1.15) {Z\_SIG};
+  \node[jclabel,left] at (-0.1,0.25) {Z\_VAR};
+  \varbusu{0}{2}{1.8} \varbus{2}{4}{1.8}{11} \varbus{4}{6}{1.8}{22} \varbus{6}{8}{1.8}{33}
+  \varbusu{0}{2}{0.9} \varbusu{2}{4}{0.9} \varbus{4}{6}{0.9}{11} \varbus{6}{8}{0.9}{22}
+  \varbusu{0}{2}{0} \varbus{2}{4}{0}{11} \varbus{4}{6}{0}{22} \varbus{6}{8}{0}{33}
+  \node[anchor=west,font=\footnotesize] at (8.3,1.15) {1 value late};
+  \node[anchor=west,font=\footnotesize] at (8.3,0.25) {follows Q};
+\end{tikzpicture}%
+}
+\caption{Simulation result (values in hexadecimal)}
+\label{fig:types:varex_wave}
+\end{figure}
+
+\verb|Z_SIG| is always 1 value late, because \verb|R| is not in the sensitivity list: when \verb|R| changes, nobody runs the \verb|process| again. If we write \verb|process (Q, R)|, the $\mathrm{2}^\mathrm{nd}$ execution corrects \verb|Z_SIG|, and both outputs are the same.\\
+
+\newpage
+\uti{Doing it with GHDL}\\
+
+We put the 2 processes in \verb|varex.vhd|, and we use the testbench of \autoref{lst:types:tb_varex}.
+
+\begin{vhdlbox}[label={lst:types:tb_varex}]{Testbench \texttt{tb\_varex.vhd}}
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity TB_VAREX is
+end entity;
+
+architecture SIM of TB_VAREX is
+  signal Q, Z_SIG, Z_VAR : std_ulogic_vector(7 downto 0);
+begin
+  UUT : entity work.VAREX port map (Q, Z_SIG, Z_VAR);
+
+  process
+  begin
+    wait for 10 ns;  Q <= x"11";
+    wait for 10 ns;  Q <= x"22";
+    wait for 10 ns;  Q <= x"33";
+    wait for 10 ns;
+    wait;                        -- stop
+  end process;
+end architecture;
+\end{vhdlbox}
+
+Then we run these commands in the terminal:
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\footnotesize, frame=single, columns=fullflexible, keepspaces=true, xleftmargin=1mm, xrightmargin=1mm]
+ghdl -a varex.vhd tb_varex.vhd        # analyze (compile) the files
+ghdl -e TB_VAREX                      # elaborate the testbench
+ghdl -r TB_VAREX --vcd=varex.vcd      # run, and save the waveform
+gtkwave varex.vcd                     # open the waveform
+\end{lstlisting}
+
+In the waveform we find \verb|Q|, \verb|R|, \verb|Z_SIG| and \verb|Z_VAR|, but \tbi{not the variable} \verb|V|. This is one of the disadvantages of variables: they are harder to debug. To see a variable, we copy it to a signal, or we print it with \verb|report|.
+
+
+\newpage
+\subsection{Variables in a Clocked Process}
+\label{sub:var_clocked}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/variables_clocked_process}
+\caption{How many FFs do we get?}
+\label{fig:types:variables_clocked_process}
+\end{figure}
+
+The 2 processes have the same 2 lines, only the order changes. To answer, we ask 1 question: \tbi{is the variable written before it is read?}
+
+\begin{itemize}
+
+\item \textbf{$\mathrm{1}^\mathrm{st}$ process, 1 FF:} \verb|V| is written, then read. Its old value is never used, so there is nothing to remember, and \verb|V| is only a wire. The FF comes from \verb|Z|, a signal assigned at the clock edge
+
+\item \textbf{$\mathrm{2}^\mathrm{nd}$ process, 2 FFs:} \verb|V| is read, then written. \verb|Z| needs the value of \verb|V| from the \tbi{previous clock edge}, so the synthesis tool adds a FF to remember it
+
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\newcommand{\dff}[3]{% x, y, name
+  \draw[jcblock] (#1,#2) rectangle ++(1.2,1.2);
+  \node[font=\footnotesize] at (#1+0.25,#2+0.8) {D};
+  \node[font=\footnotesize] at (#1+0.95,#2+0.8) {Q};
+  \draw[jcblock] (#1,#2+0.1) -- ++(0.2,0.15) -- ++(-0.2,0.15);
+  \node[font=\footnotesize,above] at (#1+0.6,#2+1.2) {#3};}
+\fbox{%
+\begin{tikzpicture}[jc]
+  % 1 FF
+  \node[font=\small\ttfamily] at (1.6,2.3) {V := Q; \ Z <= V;};
+  \dff{1}{0}{FF of Z}
+  \draw[jcwire,->] (0,0.8) node[jclabel,left] {Q} -- (1,0.8);
+  \draw[jcwire,->] (2.2,0.8) -- (3.1,0.8) node[jclabel,right] {Z};
+  \draw[jcwire] (0,-0.5) node[jclabel,left] {CLK} -- (0.6,-0.5) -- (0.6,0.25) -- (1,0.25);
+  % separator
+  \draw[gray,dashed] (4.2,-0.7) -- (4.2,2.5);
+  % 2 FF
+  \node[font=\small\ttfamily] at (8.1,2.3) {Z <= V; \ V := Q;};
+  \dff{6.2}{0}{FF of V}
+  \dff{8.9}{0}{FF of Z}
+  \draw[jcwire,->] (5.4,0.8) node[jclabel,left] {Q} -- (6.2,0.8);
+  \draw[jcwire,->] (7.4,0.8) -- node[jclabel,above] {V} (8.9,0.8);
+  \draw[jcwire,->] (10.1,0.8) -- (10.9,0.8) node[jclabel,right] {Z};
+  \draw[jcwire] (5.4,-0.5) node[jclabel,left] {CLK} -- (8.5,-0.5) -- (8.5,0.25) -- (8.9,0.25);
+  \draw[jcwire] (5.8,-0.5) -- (5.8,0.25) -- (6.2,0.25);
+  \fill[blue!50!black] (5.8,-0.5) circle (1.8pt);
+\end{tikzpicture}%
+}
+\caption{Circuits after synthesis: 1 FF vs. 2 FFs}
+\label{fig:types:var_ff}
+\end{figure}
+
+\autoref{tab:types:var_ff} confirms it in simulation: with 2 FFs, \verb|Z| comes 1 clock cycle later.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Rising edge} & 1 & 2 & 3 & 4 & 5 & 6 \\
+\hline
+\verb|Q| & \verb|1| & \verb|0| & \verb|1| & \verb|1| & \verb|0| & \verb|0| \\
+\hline
+\verb|Z|, $\mathrm{1}^\mathrm{st}$ process (1 FF) & \verb|1| & \verb|0| & \verb|1| & \verb|1| & \verb|0| & \verb|0| \\
+\hline
+\verb|Z|, $\mathrm{2}^\mathrm{nd}$ process (2 FFs) & \verb|U| & \verb|1| & \verb|0| & \verb|1| & \verb|1| & \verb|0| \\
+\hline
+\end{tabular}
+\caption{Value of \texttt{Z} just after each rising edge}
+\label{tab:types:var_ff}
+\end{table}
+
+
+\newpage
+\subsection{Rules for Variables}
+\label{sub:var_rules}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/variable_register_inference}
+\caption{Safe order: signal to variable, then variable to signal}
+\label{fig:types:variable_register_inference}
+\end{figure}
+
+\begin{enumerate}
+
+\item Write the variable first (from a signal), then read it (to a signal), as in \autoref{fig:types:variable_register_inference}
+
+\item If a variable is read before it is written, the tool must remember its old value \cite[p.~507]{jasinski2016effective}:
+
+	\begin{itemize}
+	\item in a clocked \verb|process|, we get a FF
+	
+	\item in a combinational \verb|process|, we get a latch, or a combinational loop
+	\end{itemize}
+
+\item An initial value in the declaration doesn't count as a write, since it is given only once (\ref{sub:var_parity})
+
+\end{enumerate}
+
+\uti{What to use in RTL code?}
+
+\begin{itemize}
+
+\item \textbf{Signal:} for registers, and for everything which goes from a \verb|process| to another one. We see it in the waveform, and the FFs are easy to predict
+
+\item \textbf{Variable:} for an intermediate result inside 1 \verb|process|, mainly in a loop, like the parity
+
+\end{itemize}
+
+This is the safe choice to start with. Jasinski goes further, and prefers a variable every time both are possible, since it is simpler and faster to simulate \cite[p.~357--358]{jasinski2016effective}.
+
+
+\newpage
+\section{Physical Types}
+\label{sec:physical_types}
+
+A \tbi{physical type} is a scalar type which represents a real quantity: a \tbi{number with a unit} (\autoref{fig:types:physical_types}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/physical_types}
+\caption{Physical types}
+\label{fig:types:physical_types}
+\end{figure}
+
+The only physical type already defined in \verb|VHDL| is \verb|time| \cite[p.~290]{jasinski2016effective}. We already use it in our testbenches, when we write \verb|wait for 10 ns|.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth,frame]{Figures/types/time_type}
+\caption{Definition of the type \texttt{time}}
+\label{fig:types:time_type}
+\end{figure}
+
+\newpage
+\uti{How to read this syntax?}
+
+\begin{itemize}
+
+\item \verb|type time is range ...| : inside, a \verb|time| is just an integer. The limits depend on the simulator (\textit{implementation defined})
+
+\item \verb|units| $\cdots$ \verb|end units;| : the list of units
+
+\item \verb|fs;| : the $\mathrm{1}^\mathrm{st}$ one is the \tbi{primary unit}, the smallest one. The integer counts how many of them we have
+
+\item \verb|ps = 1000 fs;| : the others are \tbi{secondary units}. Each one is a multiple of a unit already defined
+
+\end{itemize}
+
+So when we write \verb|5 ns|, the simulator stores the integer 5\,000\,000.\\ This is because \mbox{$1\ \mathrm{ns} = 1000 \times 1000\ \mathrm{fs}$}.
+
+\subsection{Types Creation}
+With the same syntax, we can create our own type, and we can do calculations with \verb|time| (\autoref{lst:types:physical}).
+
+\begin{vhdlbox}[label={lst:types:physical}]{Our own physical type, and calculations with \texttt{time}}
+type resistance is range 0 to 2147483647
+  units
+    ohm;                       -- primary unit
+    kohm = 1000 ohm;           -- secondary units
+    Mohm = 1000 kohm;
+  end units;
+
+constant R1         : resistance := 47 kohm;            -- stored as 47000
+
+constant CLK_PERIOD : time    := 10 ns;
+constant N_CYCLES   : integer := 1 us / CLK_PERIOD;     -- time / time gives 100
+
+wait for 3 * CLK_PERIOD;                                -- 30 ns
+\end{vhdlbox}
+
+\begin{itemize}
+
+\item We always write a space between the number and the unit: \verb|10 ns|
+
+\item Physical types are for \tbi{simulation}. The synthesis tool ignores \verb|after 10 ns|, since no circuit can create an exact delay like this \cite[p.~493]{jasinski2016effective}. In hardware, we measure time by counting clock cycles
+
+\end{itemize}
+
+
+\newpage
+\section{Practice: VHDL Rules}
+\label{sec:types_practice}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\textwidth,frame]{Figures/types/vhdl_rules}
+\caption{Which statements are correct VHDL?}
+\label{fig:types:vhdl_rules}
+\end{figure}
+
+For each statement of \autoref{fig:types:vhdl_rules}, we check 2 things: do both sides have the \tbi{same type}, and the \tbi{same length}? \underline{Answer:} only the last one is correct (\autoref{tab:types:practice}).
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|c|l|c|>{\raggedright\arraybackslash}p{0.40\textwidth}|}
+\hline
+ & \textbf{Statement} & \textbf{Correct?} & \textbf{Why} \\
+\hline
+1 & \verb|VECTORA <= "000";| & No & \textbf{Length:} 3 bits to a vector of 4 bits \\
+\hline
+2 & \verb|INT_A <= VECTORB;| & No & \textbf{Type:} a vector is not a number. It is only an array of bits \\
+\hline
+3 & \verb|BBIT <= INT_A > 50;| & No & \textbf{Type:} a comparison gives a \verb|boolean| (\verb|true|, \verb|false|), not a \verb|std_logic| \\
+\hline
+4 & \verb|VECTORC <= ABIT & BBIT & '0';| & No & \textbf{Length:} 1 + 1 + 1 = 3 bits to 4 bits. Mixing \verb|std_ulogic| and \verb|std_logic| is fine (\ref{sub:type_subtype}) \\
+\hline
+5 & \verb|WORD1 <= (VECTORA,VECTORB);| & No & \textbf{Length:} 4 + 4 = 8 bits to 16 bits. Before \verb|VHDL|-2008, also \textbf{type:} each element of this aggregate must be 1 bit, not a vector \\
+\hline
+6 & \verb|VECTORB <= VECTORD;| & \textbf{Yes} & Same type and same length. But \verb|VECTORD| is \verb|(0 to 3)|, so the index numbers are reversed (\ref{sub:downto_to}) \\
+\hline
+\end{tabular}
+\caption{Solution of the exercise}
+\label{tab:types:practice}
+\end{table}
+
+\newpage
+\autoref{lst:types:practice} gives a possible correction for the 5 wrong statements.
+
+\begin{vhdlbox}[label={lst:types:practice}]{Corrected statements}
+use IEEE.NUMERIC_STD.ALL;       -- needed for statement 2
+
+VECTORA  <= "0000";                                 -- 1: 4 bits
+INT_A    <= to_integer(unsigned(VECTORB));          -- 2: conversion to a number
+BBIT     <= '1' when INT_A > 50 else '0';           -- 3: boolean to std_logic
+VECTORC  <= ABIT & BBIT & "00";                     -- 4: 1 + 1 + 2 = 4 bits
+BYTE_ONE <= VECTORA & VECTORB;                      -- 5: 4 + 4 = 8 bits
+\end{vhdlbox}
+
+\begin{itemize}
+
+\item For statement 5, we use the concatenation \verb|&| (\ref{sub:vec_aggregat_concat}) and an 8-bit target, \verb|BYTE_ONE|. The aggregate \verb|(VECTORA,VECTORB)| works too with \verb|BYTE_ONE|, but only in \verb|VHDL|-2008
+
+\item Statement 6 is the most dangerous one: the 5 wrong statements give an error, but this one passes without any message, even if we didn't want to reverse the index
+
+\end{itemize}
+
+
+\newpage
 \section{Which Type to Use}
 \label{sec:which_type}
 
@@ -698,6 +1446,14 @@ The important take aways of this chapter:
 
 \item Tri-state: many outputs share 1 wire, only 1 is enabled, and the others are at \verb|'Z'| (\ref{sub:tri_state})
 
+\item Array assignment is by position, left to left, and not by index number (\ref{sub:positional}). We choose \verb|downto| for the whole design (\ref{sub:downto_to})
+
+\item A variable changes immediately, a signal changes when the \verb|process| suspends (\ref{sub:sig_vs_var}). A variable keeps its value between 2 executions
+
+\item We write a variable before we read it, otherwise we get an extra FF or a latch (\ref{sub:var_clocked}, \ref{sub:var_rules})
+
+\item A physical type is an integer with a unit, for simulation only (\ref{sec:physical_types})
+
 \end{itemize}
 
 
@@ -724,6 +1480,16 @@ Resolution function & Jasinski \cite[section 12.4, p.~309--312]{jasinski2016effe
 Tri-state & Roth and John \cite[section 1.11, p.~41]{roth2008digital} \newline Pedroni \cite[example 7.1, p.~184]{pedroni2020circuit} \\
 \hline
 Tri-state in the FPGA pins & Roth and John \cite[section 3.4.5, p.~177]{roth2008digital} \\
+\hline
+Arrays, attributes & Jasinski \cite[sections 12.2.2 and 8.3, p.~293 and 176]{jasinski2016effective} \newline Pedroni \cite[section 9.3.2, p.~230]{pedroni2020circuit} \\
+\hline
+Assignment by position & Jasinski \cite[p.~268]{jasinski2016effective} \\
+\hline
+Signal vs. variable & Pedroni \cite[section 12.9, p.~298--299]{pedroni2020circuit} \newline Jasinski \cite[sections 14.2 and 14.4, p.~349--351 and 356--358]{jasinski2016effective} \\
+\hline
+FF and latch from a variable & Jasinski \cite[section 19.4.2, p.~506--507]{jasinski2016effective} \\
+\hline
+Physical types & Jasinski \cite[section 12.2.1, p.~289--290]{jasinski2016effective} \\
 \hline
 Which type to use & Jasinski \cite[section 13.1, p.~318--319]{jasinski2016effective} \newline Pedroni \cite[section 7.1, p.~153--154]{pedroni2020circuit} \\
 \hline
